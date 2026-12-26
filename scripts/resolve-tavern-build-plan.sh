@@ -180,10 +180,10 @@ import urllib.request
 workspace_root, host_version_base, safe_tag, build_type, current_head_sha, repo_slug = sys.argv[1:]
 
 tag_pattern = re.compile(
-    rf"^xinzhan-v{re.escape(host_version_base)}(?:\.(\d+))?-[0-9A-Za-z._-]+$"
+    rf"^xinzhan-lite-v{re.escape(host_version_base)}(?:\.(\d+))?-[0-9A-Za-z._-]+$"
 )
 exact_tag_pattern = re.compile(
-    rf"^xinzhan-v{re.escape(host_version_base)}(?:\.(\d+))?-{re.escape(safe_tag)}$"
+    rf"^xinzhan-lite-v{re.escape(host_version_base)}(?:\.(\d+))?-{re.escape(safe_tag)}$"
 )
 
 
@@ -210,7 +210,7 @@ def extract_counter(tag_name: str):
 matched_any = False
 max_counter = 0
 
-for tag_name in run_git("tag", "--list", f"xinzhan-v{host_version_base}*"):
+for tag_name in run_git("tag", "--list", f"xinzhan-lite-v{host_version_base}*"):
     counter = extract_counter(tag_name)
     if counter is None:
         continue
@@ -222,7 +222,7 @@ for tag_name in run_git(
     "--points-at",
     current_head_sha,
     "--list",
-    f"xinzhan-v{host_version_base}*-{safe_tag}",
+    f"xinzhan-lite-v{host_version_base}*-{safe_tag}",
 ):
     if not exact_tag_pattern.match(tag_name):
         continue
@@ -406,9 +406,9 @@ server_release_title="Tavern server source ${normalized_tag} linux-arm64 (${host
 server_asset_name='server-source.zip'
 server_manifest_name='server-source-manifest.json'
 
-artifact_name="xinzhan-android-v${host_version}-${safe_tag}"
-release_tag="xinzhan-v${host_version}-${safe_tag}"
-release_title="心栈 v${host_version} / Tavern ${normalized_tag}"
+artifact_name="xinzhan-lite-android-v${host_version}-${safe_tag}"
+release_tag="xinzhan-lite-v${host_version}-${safe_tag}"
+release_title="心栈 Lite v${host_version} / Tavern ${normalized_tag}"
 release_prerelease='true'
 if [[ "$build_type" == 'release' ]]; then
     release_prerelease='false'

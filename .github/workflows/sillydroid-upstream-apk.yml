@@ -898,7 +898,7 @@ jobs:
             previous_release_tag="$candidate_tag"
             break
           done < <(
-            git tag --list "xinzhan-v*-${tavern_tag}*" |
+            git tag --list "xinzhan-lite-v*-${tavern_tag}*" |
               sort -V -r
           )
 
