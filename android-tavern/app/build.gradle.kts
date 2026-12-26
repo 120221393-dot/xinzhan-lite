@@ -241,7 +241,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.jm.sillydroid"
+        // 心栈 Lite 使用独立包名，可与主版本「心栈」同时安装（数据互不干扰）。
+        applicationId = "com.jm.xinzhanlite"
         minSdk = 29
         // targetSdk 保持 28 是为了兼容 SillyTavern 动态后端插件自带的原生可执行文件；
         // Android 10+ 对 target 29+ 禁止从 App 私有可写目录执行这类运行时插件二进制。
@@ -250,13 +251,13 @@ android {
         versionName = androidVersionName
         buildConfigField("String", "SILLYDROID_HOST_VERSION", quoteBuildConfigString(androidHostVersion))
         buildConfigField("String", "SILLYDROID_UPSTREAM_VERSION", quoteBuildConfigString(androidUpstreamVersion))
-        buildConfigField("String", "SILLYDROID_GITHUB_REPOSITORY", quoteBuildConfigString("jialmaster/SillyDroid"))
+        buildConfigField("String", "SILLYDROID_GITHUB_REPOSITORY", quoteBuildConfigString("120221393-dot/xinzhan-lite"))
         // App 内更新与官网首页共用同一份 latest JSON，避免继续扫描 GitHub Releases API
         // 并在 release 删除 / 编辑后读到过期的 latest 语义。
         buildConfigField(
             "String",
             "SILLYDROID_LATEST_RELEASE_METADATA_URL",
-            quoteBuildConfigString("https://sd.jlmaster.online/api/projects/sillydroid/releases/latest.json")
+            quoteBuildConfigString("https://api.github.com/repos/120221393-dot/xinzhan-lite/releases/latest")
         )
         buildConfigField(
             "String",
