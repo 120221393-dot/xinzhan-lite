@@ -208,6 +208,11 @@ android {
                 name = "SILLYDROID_ANDROID_DEBUG_KEY_PASSWORD / signing/debug-signing.properties:keyPassword",
                 value = debugSigningKeyPassword
             )
+
+            // minSdk 29 时 AGP 默认只打 V2/V3 签名，部分 ROM/文件管理器只认 V1，
+            // 显式开启 V1 让 APK 同时带 META-INF 和 APK Signature Block。
+            enableV1Signing = true
+            enableV2Signing = true
         }
 
         create("release") {
