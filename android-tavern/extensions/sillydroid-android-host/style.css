@@ -1452,3 +1452,306 @@ html[data-sillydroid-theme] #rightSendForm #send_but:is(:hover, :focus-visible, 
         flex: 0 0 auto !important;
     }
 }
+
+/* ── Lite 外壳 UI（Tavo 风格：首页聊天列表 + 底部导航 + 更多页）──
+   独立 overlay，颜色跟随宿主主题变量；隐藏时 display:none 不挡点击。
+   z-index 3010：高于顶栏 holder(3005) 盖住原始顶栏，低于 popup(4000+)。 */
+.sillydroid-lite-shell {
+    position: fixed;
+    inset: 0;
+    z-index: 3010;
+    display: flex;
+    flex-direction: column;
+    background: var(--SmartThemeBlurTintColor, #141414);
+    color: var(--SmartThemeBodyColor);
+    font-size: calc(var(--mainFontSize, 15px) * 1.02);
+}
+
+.sillydroid-lite-shell.is-hidden,
+.sillydroid-lite-shell-float.is-hidden {
+    display: none !important;
+    pointer-events: none !important;
+}
+
+.sillydroid-lite-shell-page {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: calc(var(--mainFontSize, 15px) * 1.1) 16px 16px;
+    box-sizing: border-box;
+}
+
+.sillydroid-lite-shell-page.is-active {
+    display: block;
+}
+
+.sillydroid-lite-shell-title {
+    margin: 4px 2px 14px;
+    font-size: calc(var(--mainFontSize, 15px) * 1.9);
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+.sillydroid-lite-shell-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--SmartThemeBodyColor) 10%, transparent);
+    color: color-mix(in srgb, var(--SmartThemeBodyColor) 65%, transparent);
+}
+
+.sillydroid-lite-shell-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--SmartThemeBodyColor);
+    font-size: 1em;
+}
+
+.sillydroid-lite-shell-chat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sillydroid-lite-shell-chat-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--SmartThemeBodyColor) 7%, transparent);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.sillydroid-lite-shell-chat-item:active {
+    background: color-mix(in srgb, var(--SmartThemeBodyColor) 14%, transparent);
+}
+
+.sillydroid-lite-shell-avatar {
+    position: relative;
+    flex: 0 0 auto;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #6f8fbf) 55%, transparent);
+    font-size: 1.25em;
+    font-weight: 700;
+}
+
+.sillydroid-lite-shell-avatar img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sillydroid-lite-shell-chat-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.sillydroid-lite-shell-chat-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.sillydroid-lite-shell-chat-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+}
+
+.sillydroid-lite-shell-chat-time {
+    flex: 0 0 auto;
+    font-size: 0.78em;
+    color: color-mix(in srgb, var(--SmartThemeBodyColor) 55%, transparent);
+}
+
+.sillydroid-lite-shell-chat-summary {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.88em;
+    color: color-mix(in srgb, var(--SmartThemeBodyColor) 62%, transparent);
+}
+
+.sillydroid-lite-shell-empty {
+    padding: 56px 20px;
+    text-align: center;
+}
+
+.sillydroid-lite-shell-empty-title {
+    font-size: 1.15em;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.sillydroid-lite-shell-empty-text {
+    color: color-mix(in srgb, var(--SmartThemeBodyColor) 62%, transparent);
+}
+
+.sillydroid-lite-shell-group-title {
+    margin: 18px 4px 8px;
+    font-size: 0.85em;
+    font-weight: 700;
+    color: color-mix(in srgb, var(--SmartThemeBodyColor) 58%, transparent);
+}
+
+.sillydroid-lite-shell-card {
+    border-radius: 18px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--SmartThemeBodyColor) 7%, transparent);
+}
+
+.sillydroid-lite-shell-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 15px 16px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.sillydroid-lite-shell-row + .sillydroid-lite-shell-row {
+    border-top: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor) 9%, transparent);
+}
+
+.sillydroid-lite-shell-row:active {
+    background: color-mix(in srgb, var(--SmartThemeBodyColor) 12%, transparent);
+}
+
+.sillydroid-lite-shell-row-icon {
+    flex: 0 0 auto;
+    width: 22px;
+    text-align: center;
+    color: var(--SmartThemeQuoteColor, inherit);
+}
+
+.sillydroid-lite-shell-row-label {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sillydroid-lite-shell-row-hint {
+    font-size: 0.8em;
+    color: color-mix(in srgb, var(--SmartThemeBodyColor) 55%, transparent);
+}
+
+.sillydroid-lite-shell-row-arrow {
+    flex: 0 0 auto;
+    font-size: 0.8em;
+    color: color-mix(in srgb, var(--SmartThemeBodyColor) 45%, transparent);
+}
+
+.sillydroid-lite-shell-switch {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    accent-color: var(--SmartThemeQuoteColor, #6f8fbf);
+}
+
+.sillydroid-lite-shell-nav {
+    flex: 0 0 auto;
+    display: flex;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #141414) 82%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor) 12%, transparent);
+}
+
+.sillydroid-lite-shell-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 7px 2px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: color-mix(in srgb, var(--SmartThemeBodyColor) 62%, transparent);
+    font: inherit;
+    font-size: 0.8em;
+    cursor: pointer;
+}
+
+.sillydroid-lite-shell-nav-item i {
+    font-size: 1.35em;
+}
+
+.sillydroid-lite-shell-nav-item.is-active {
+    color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor));
+    font-weight: 700;
+}
+
+.sillydroid-lite-shell-float {
+    position: fixed;
+    z-index: 2990;
+    border: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor) 18%, transparent);
+    background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #141414) 78%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--SmartThemeBodyColor);
+    cursor: pointer;
+}
+
+.sillydroid-lite-shell-float-back {
+    top: calc(var(--topBarBlockSize, 40px) + 8px);
+    left: 10px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    opacity: 0.82;
+}
+
+.sillydroid-lite-shell-float-classic {
+    left: 10px;
+    bottom: calc(var(--bottomFormBlockSize, 56px) + 12px);
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 0.82em;
+    opacity: 0.82;
+}
+
+@media (min-width: 801px) {
+    .sillydroid-lite-shell,
+    .sillydroid-lite-shell-float {
+        display: none !important;
+        pointer-events: none !important;
+    }
+}
