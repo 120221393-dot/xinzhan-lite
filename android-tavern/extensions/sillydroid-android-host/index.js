@@ -3166,11 +3166,16 @@ function openTavernDrawer(drawerId) {
     if (!(toggle instanceof HTMLElement) || !(content instanceof HTMLElement)) {
         return false;
     }
+    const shellRoot = document.getElementById(liteShellRootId);
+    liteShellDrawerReturn = shellRoot instanceof HTMLElement && !shellRoot.classList.contains('is-hidden')
+        ? liteShellPage
+        : 'chat';
     hideLiteShell();
     // drawer-toggle 是开关语义：已打开时再点会关掉，所以只在未打开时模拟点击。
     if (!content.classList.contains('openDrawer')) {
         toggle.click();
     }
+    syncLiteShellChrome();
     return true;
 }
 
@@ -3282,44 +3287,86 @@ function renderLiteShellHomeList() {
 }
 
 function buildLiteShellMorePage() {
+    // 功能总目录：新手按大白话名字找功能，搜索框按名称/说明/别名（含英文原名）过滤。
     const page = liteShellEl('section', 'sillydroid-lite-shell-page sillydroid-lite-shell-page-more');
     page.dataset.page = 'more';
-    page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '更多'));
+    page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '功能目录'));
+
+    const searchWrap = liteShellEl('div', 'sillydroid-lite-shell-search');
+    searchWrap.appendChild(liteShellEl('i', 'fa-solid fa-magnifying-glass'));
+    const searchInput = document.createElement('input');
+    searchInput.type = 'search';
+    searchInput.placeholder = '搜索功能，如：世界书、预设、api、主题';
+    searchWrap.appendChild(searchInput);
+    page.appendChild(searchWrap);
 
     const groups = [
         ['常用', [
-            ['fa-sliders', '模型设置（预设）', () => openTavernDrawer(liteShellDrawerTargets.preset)],
-            ['fa-plug', 'API 连接', () => openTavernDrawer(liteShellDrawerTargets.api)],
-            ['fa-address-card', '角色管理', () => openTavernDrawer(liteShellDrawerTargets.characters)],
-            ['fa-book-atlas', '世界书', () => openTavernDrawer(liteShellDrawerTargets.world)],
+            ['fa-plug', 'API 连接', '填密钥和接口地址，选模型来源', 'api key 密钥 接口 地址 自定义 openai custom 连接 模型来源 中转', () => openTavernDrawer(liteShellDrawerTargets.api)],
+            ['fa-sliders', '模型设置（预设）', '温度、上下文长度、提示词', '预设 preset 温度 上下文 提示词 采样 top p 种子 流式', () => openTavernDrawer(liteShellDrawerTargets.preset)],
+            ['fa-address-card', '角色卡', '导入、创建和管理角色', '角色 角色卡 character 导入 创建 人设', () => openTavernDrawer(liteShellDrawerTargets.characters)],
+            ['fa-book-atlas', '世界书', '设定集与触发词', '世界书 lorebook world info 设定 触发词 条目', () => openTavernDrawer(liteShellDrawerTargets.world)],
         ]],
-        ['扩展', [
-            ['fa-puzzle-piece', '扩展插件', () => openTavernDrawer(liteShellDrawerTargets.extensions)],
-            ['fa-server', '后端插件', () => openTavernDrawer(liteShellDrawerTargets.plignins)],
-            ['fa-mobile-screen', '安卓宿主设置', openHostSettingsPanel],
+        ['扩展与插件', [
+            ['fa-puzzle-piece', '扩展插件', '第三方功能：脚本、小白盒等', '扩展 插件 extensions 脚本 slash runner 小白盒 第三方', () => openTavernDrawer(liteShellDrawerTargets.extensions)],
+            ['fa-server', '后端插件', '服务器端插件管理', '后端 插件 server plugins 服务器', () => openTavernDrawer(liteShellDrawerTargets.plignins)],
         ]],
         ['外观与身份', [
-            ['fa-panorama', '背景', () => openTavernDrawer(liteShellDrawerTargets.backgrounds)],
-            ['fa-face-smile', '用户身份', () => openTavernDrawer(liteShellDrawerTargets.persona)],
-            ['fa-user-cog', '用户设置（主题）', () => openTavernDrawer(liteShellDrawerTargets.userSettings)],
-            ['fa-font', '格式化', () => openTavernDrawer(liteShellDrawerTargets.formatting)],
+            ['fa-palette', '主题外观', '颜色、字体与界面样式', '主题 外观 颜色 字体 theme 用户设置 界面', () => openTavernDrawer(liteShellDrawerTargets.userSettings)],
+            ['fa-panorama', '背景', '聊天背景图', '背景 background 背景图 壁纸', () => openTavernDrawer(liteShellDrawerTargets.backgrounds)],
+            ['fa-face-smile', '用户身份', '你的名字和头像', '用户 身份 persona 名字 头像 人设', () => openTavernDrawer(liteShellDrawerTargets.persona)],
+            ['fa-font', '格式化', '提示词格式与上下文模板', '格式化 formatting instruct 上下文 模板 格式', () => openTavernDrawer(liteShellDrawerTargets.formatting)],
+        ]],
+        ['系统与宿主', [
+            ['fa-mobile-screen', '安卓宿主设置', '应用更新、通知、主题与外壳开关', '宿主 安卓 设置 更新 通知 版本 反馈 外壳', openHostSettingsPanel],
         ]],
     ];
 
+    const groupBlocks = [];
     for (const [groupTitle, items] of groups) {
-        page.appendChild(liteShellEl('h2', 'sillydroid-lite-shell-group-title', groupTitle));
+        const heading = liteShellEl('h2', 'sillydroid-lite-shell-group-title', groupTitle);
+        page.appendChild(heading);
         const card = liteShellEl('div', 'sillydroid-lite-shell-card');
-        for (const [icon, label, action] of items) {
+        const rows = [];
+        for (const [icon, label, desc, keywords, action] of items) {
             const row = liteShellEl('button', 'sillydroid-lite-shell-row');
             row.type = 'button';
+            row.dataset.searchText = `${label} ${desc} ${keywords}`.toLowerCase();
             row.appendChild(liteShellEl('i', `fa-solid ${icon} sillydroid-lite-shell-row-icon`));
-            row.appendChild(liteShellEl('span', 'sillydroid-lite-shell-row-label', label));
+            const labelWrap = liteShellEl('span', 'sillydroid-lite-shell-row-label');
+            labelWrap.appendChild(liteShellEl('span', '', label));
+            labelWrap.appendChild(liteShellEl('small', 'sillydroid-lite-shell-row-hint', desc));
+            row.appendChild(labelWrap);
             row.appendChild(liteShellEl('i', 'fa-solid fa-chevron-right sillydroid-lite-shell-row-arrow'));
             row.addEventListener('click', action);
             card.appendChild(row);
+            rows.push(row);
         }
         page.appendChild(card);
+        groupBlocks.push({ heading, card, rows });
     }
+
+    const emptyHint = liteShellEl('div', 'sillydroid-lite-shell-empty is-hidden');
+    emptyHint.appendChild(liteShellEl('div', 'sillydroid-lite-shell-empty-title', '没找到这个功能'));
+    emptyHint.appendChild(liteShellEl('div', 'sillydroid-lite-shell-empty-text', '换个说法试试，如：密钥、预设、设定、插件、主题。'));
+    page.appendChild(emptyHint);
+
+    searchInput.addEventListener('input', () => {
+        const keyword = searchInput.value.trim().toLowerCase();
+        let anyVisible = false;
+        for (const { heading, card, rows } of groupBlocks) {
+            let groupVisible = false;
+            for (const row of rows) {
+                const hit = !keyword || row.dataset.searchText.includes(keyword);
+                row.classList.toggle('is-hidden', !hit);
+                if (hit) groupVisible = true;
+            }
+            heading.classList.toggle('is-hidden', !groupVisible);
+            card.classList.toggle('is-hidden', !groupVisible);
+            if (groupVisible) anyVisible = true;
+        }
+        emptyHint.classList.toggle('is-hidden', anyVisible);
+    });
 
     page.appendChild(liteShellEl('h2', 'sillydroid-lite-shell-group-title', '界面'));
     const card = liteShellEl('div', 'sillydroid-lite-shell-card');
@@ -3400,6 +3447,8 @@ function buildLiteShell() {
     classicEntry.title = '开启 Lite 外壳界面';
     classicEntry.addEventListener('click', () => setLiteShellEnabled(true));
     document.body.appendChild(classicEntry);
+    buildLiteShellChatBar();
+    buildLiteShellDrawerBar();
 }
 
 function syncLiteShellFloats() {
@@ -3414,11 +3463,13 @@ function syncLiteShellFloats() {
         classicEntry.classList.toggle('is-hidden',
             !(getExtensionSettings().liteShellEnabled === false && isLiteShellNarrowScreen()));
     }
+    syncLiteShellChrome();
 }
 
 function showLiteShell(page = 'home') {
     if (!isLiteShellEnabled()) return;
     buildLiteShell();
+    closeOpenTavernDrawers();
     liteShellPage = page;
     const root = document.getElementById(liteShellRootId);
     if (!(root instanceof HTMLElement)) return;
@@ -3455,6 +3506,9 @@ function syncLiteShellVisibility(enabled) {
 
 function initLiteShell() {
     buildLiteShell();
+    observeLiteShellDrawers();
+    updateLiteShellChatBar();
+    syncLiteShellChrome();
     if (isLiteShellEnabled()) {
         showLiteShell('home');
     } else {
@@ -3464,11 +3518,15 @@ function initLiteShell() {
     liteShellEventsBound = true;
     // 角色数据在 APP_READY 后才齐全；打开首页时也会现取，这里保证首屏列表正确。
     eventSource.on(event_types.APP_READY, () => {
+        observeLiteShellDrawers();
+        updateLiteShellChatBar();
         if (isLiteShellEnabled()) {
             showLiteShell(liteShellPage);
         }
+        syncLiteShellChrome();
     });
     eventSource.on(event_types.CHAT_CHANGED, () => {
+        updateLiteShellChatBar();
         const root = document.getElementById(liteShellRootId);
         if (root instanceof HTMLElement && !root.classList.contains('is-hidden')
             && liteShellPage === 'home') {
@@ -3480,8 +3538,308 @@ function initLiteShell() {
             hideLiteShell();
         }
         syncLiteShellFloats();
+        syncLiteShellChrome();
     });
 }
+
+
+// ── Lite 外壳全面改造：聊天顶栏 + 抽屉返回栏 ──
+// 外壳开启且窄屏时给 <html> 加 sillydroid-lite-shell-active，全部新样式挂在此 class 下；
+// 经典界面/宽屏移除 class，酒馆恢复原样。酒馆原顶栏功能在外壳「更多」页逐项有等价入口。
+const liteShellActiveClass = 'sillydroid-lite-shell-active';
+const liteShellDrawerTitles = {
+    'ai-config-button': '模型设置（预设）',
+    'sys-settings-button': 'API 连接',
+    'advanced-formatting-button': '格式化',
+    'WI-SP-button': '世界书',
+    'user-settings-button': '主题外观',
+    'backgrounds-button': '背景',
+    'extensions-settings-button': '扩展插件',
+    'server-plignins-button': '后端插件',
+    'persona-management-button': '用户身份',
+    'rightNavHolder': '角色卡',
+};
+let liteShellDrawerReturn = 'chat';
+let liteShellDrawerObserver = null;
+
+function syncLiteShellActiveClass() {
+    document.documentElement.classList.toggle(liteShellActiveClass, isLiteShellEnabled());
+}
+
+function buildLiteShellChatBar() {
+    if (document.getElementById('sillydroid-lite-shell-chatbar')) return;
+    const bar = liteShellEl('div', 'sillydroid-lite-shell-chatbar is-hidden');
+    bar.id = 'sillydroid-lite-shell-chatbar';
+    const back = liteShellEl('button', 'sillydroid-lite-shell-chatbar-btn');
+    back.type = 'button';
+    back.title = '返回首页';
+    back.appendChild(liteShellEl('i', 'fa-solid fa-chevron-left'));
+    back.addEventListener('click', () => showLiteShell('home'));
+    bar.appendChild(back);
+    const avatar = liteShellEl('span', 'sillydroid-lite-shell-chatbar-avatar');
+    avatar.id = 'sillydroid-lite-shell-chatbar-avatar';
+    bar.appendChild(avatar);
+    const name = liteShellEl('span', 'sillydroid-lite-shell-chatbar-name', '心栈 Lite');
+    name.id = 'sillydroid-lite-shell-chatbar-name';
+    bar.appendChild(name);
+    const menu = liteShellEl('button', 'sillydroid-lite-shell-chatbar-btn');
+    menu.type = 'button';
+    menu.title = '更多';
+    menu.appendChild(liteShellEl('i', 'fa-solid fa-ellipsis'));
+    menu.addEventListener('click', () => showLiteShell('more'));
+    bar.appendChild(menu);
+    document.body.appendChild(bar);
+}
+
+function updateLiteShellChatBar() {
+    const nameEl = document.getElementById('sillydroid-lite-shell-chatbar-name');
+    const avatarEl = document.getElementById('sillydroid-lite-shell-chatbar-avatar');
+    if (!(nameEl instanceof HTMLElement) || !(avatarEl instanceof HTMLElement)) return;
+    const context = getTavernContext();
+    const character = Array.isArray(context?.characters)
+        ? context.characters[Number(context.characterId)]
+        : null;
+    const group = Array.isArray(context?.groups)
+        ? context.groups.find(item => String(item?.id) === String(context.groupId))
+        : null;
+    const displayName = character?.name || group?.name || context?.name2 || '心栈 Lite';
+    nameEl.textContent = displayName;
+    avatarEl.replaceChildren(liteShellEl('span', 'sillydroid-lite-shell-avatar-letter',
+        String(displayName).trim().charAt(0) || '?'));
+    if (character?.avatar) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = context?.getThumbnailUrl
+            ? context.getThumbnailUrl('avatar', character.avatar)
+            : `/thumbnail?type=avatar&file=${encodeURIComponent(character.avatar)}`;
+        img.addEventListener('error', () => img.remove());
+        avatarEl.appendChild(img);
+    }
+}
+
+function buildLiteShellDrawerBar() {
+    if (document.getElementById('sillydroid-lite-shell-drawerbar')) return;
+    const bar = liteShellEl('div', 'sillydroid-lite-shell-drawerbar is-hidden');
+    bar.id = 'sillydroid-lite-shell-drawerbar';
+    const back = liteShellEl('button', 'sillydroid-lite-shell-chatbar-btn');
+    back.type = 'button';
+    back.title = '返回';
+    back.appendChild(liteShellEl('i', 'fa-solid fa-chevron-left'));
+    back.addEventListener('click', closeLiteShellDrawer);
+    bar.appendChild(back);
+    const title = liteShellEl('span', 'sillydroid-lite-shell-drawerbar-title', '');
+    title.id = 'sillydroid-lite-shell-drawerbar-title';
+    bar.appendChild(title);
+    document.body.appendChild(bar);
+}
+
+function getOpenTavernDrawer() {
+    const content = document.querySelector('#top-settings-holder .drawer-content.openDrawer');
+    const drawer = content?.closest('.drawer');
+    return drawer instanceof HTMLElement ? drawer : null;
+}
+
+function closeOpenTavernDrawers() {
+    document.querySelectorAll('#top-settings-holder .drawer-content.openDrawer').forEach(content => {
+        const toggle = content.closest('.drawer')?.querySelector(':scope > .drawer-toggle');
+        if (toggle instanceof HTMLElement) toggle.click();
+    });
+}
+
+function closeLiteShellDrawer() {
+    closeOpenTavernDrawers();
+    if (liteShellDrawerReturn === 'home' || liteShellDrawerReturn === 'more') {
+        showLiteShell(liteShellDrawerReturn);
+    } else {
+        hideLiteShell();
+    }
+    syncLiteShellChrome();
+}
+
+function syncLiteShellChrome() {
+    syncLiteShellActiveClass();
+    const root = document.getElementById(liteShellRootId);
+    const shellVisible = root instanceof HTMLElement && !root.classList.contains('is-hidden');
+    const openDrawer = getOpenTavernDrawer();
+    const chatBar = document.getElementById('sillydroid-lite-shell-chatbar');
+    if (chatBar instanceof HTMLElement) {
+        chatBar.classList.toggle('is-hidden', !(isLiteShellEnabled() && !shellVisible && !openDrawer));
+    }
+    const drawerBar = document.getElementById('sillydroid-lite-shell-drawerbar');
+    if (drawerBar instanceof HTMLElement) {
+        const showBar = isLiteShellEnabled() && openDrawer !== null;
+        drawerBar.classList.toggle('is-hidden', !showBar);
+        if (showBar) {
+            const titleEl = document.getElementById('sillydroid-lite-shell-drawerbar-title');
+            if (titleEl instanceof HTMLElement) {
+                titleEl.textContent = liteShellDrawerTitles[openDrawer.id] || '设置';
+            }
+        }
+    }
+}
+
+function observeLiteShellDrawers() {
+    if (liteShellDrawerObserver) return;
+    const contents = document.querySelectorAll('#top-settings-holder .drawer-content');
+    if (contents.length === 0) return;
+    liteShellDrawerObserver = new MutationObserver(() => syncLiteShellChrome());
+    contents.forEach(content => {
+        liteShellDrawerObserver.observe(content, { attributes: true, attributeFilter: ['class'] });
+    });
+}
+
+// ── 对话补全预设页分类折叠（与主版同步）──
+function presetBlockOf(controlId, blockSelector) {
+    const control = document.getElementById(controlId);
+    if (!(control instanceof HTMLElement)) return null;
+    const block = blockSelector ? control.closest(blockSelector) : control.parentElement;
+    return block instanceof HTMLElement ? block : null;
+}
+
+function createPresetFold({ key, title, nodes, defaultOpen }) {
+    const fold = document.createElement('div');
+    fold.className = `sillydroid-host-preset-fold sillydroid-host-preset-fold--${key}`;
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'sillydroid-host-preset-toggle';
+    toggleBtn.setAttribute('aria-expanded', String(defaultOpen));
+
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'sillydroid-host-preset-title';
+    titleSpan.textContent = title;
+
+    const chevron = document.createElement('i');
+    chevron.className = `fa-solid ${defaultOpen ? 'fa-chevron-up' : 'fa-chevron-down'} sillydroid-host-preset-chevron`;
+    chevron.setAttribute('aria-hidden', 'true');
+
+    toggleBtn.append(titleSpan, chevron);
+
+    const body = document.createElement('div');
+    body.className = 'sillydroid-host-preset-body';
+    body.style.display = defaultOpen ? 'flex' : 'none';
+    for (const node of nodes) {
+        body.append(node);
+    }
+    fold.classList.toggle('is-open', defaultOpen);
+
+    let open = defaultOpen;
+    toggleBtn.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        open = !open;
+        fold.classList.toggle('is-open', open);
+        toggleBtn.setAttribute('aria-expanded', String(open));
+        chevron.className = `fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'} sillydroid-host-preset-chevron`;
+        body.style.display = open ? 'flex' : 'none';
+    });
+
+    fold.append(toggleBtn, body);
+    return fold;
+}
+
+function organizeOpenAiPresetPanel() {
+    if (!window.matchMedia('(max-width: 800px)').matches) return;
+
+    const rangeBlock = document.getElementById('range_block_openai');
+    if (!(rangeBlock instanceof HTMLElement)) return;
+    if (rangeBlock.dataset.sillydroidPresetOrganized === 'true') return;
+    if (rangeBlock.querySelector(':scope > .sillydroid-host-preset-groups')) return;
+
+    const range = '.range-block';
+    const drawer = '.inline-drawer';
+    const collect = specs => specs
+        .map(([controlId, selector]) => presetBlockOf(controlId, selector))
+        .filter((node, index, all) => node && all.indexOf(node) === index);
+
+    // 基础：解锁上下文上限、上下文长度、最大回复长度、备选回复数、流式传输，
+    // 外加来源专属的 Middle-out 与费用提示（data-source 显隐随节点保留）。
+    const basicNodes = collect([
+        ['oai_max_context_unlocked', range],
+        ['openai_max_context', range],
+        ['openai_max_tokens', range],
+        ['n_openai', range],
+        ['openrouter_middleout', range],
+        ['openrouter_max_prompt_cost', null],
+        ['electronhub_max_prompt_cost', null],
+        ['chutes_max_prompt_cost', null],
+        ['stream_toggle', range],
+    ]);
+    const separator = rangeBlock.querySelector(':scope > hr');
+    if (separator instanceof HTMLElement) {
+        basicNodes.push(separator);
+    }
+
+    // 采样：温度、频率/存在惩罚、Top K、Top P、重复惩罚、Min P、Top A、种子。
+    const samplingNodes = collect([
+        ['temp_openai', range],
+        ['freq_pen_openai', range],
+        ['pres_pen_openai', range],
+        ['top_k_openai', range],
+        ['top_p_openai', range],
+        ['repetition_penalty_openai', range],
+        ['min_p_openai', range],
+        ['top_a_openai', range],
+        ['seed_openai', range],
+    ]);
+
+    // 提示词：快速提示词编辑、实用提示词（#range_block_openai 内），
+    // 角色名称行为、续写后缀（#openai_settings 内的 inline-drawer，跨容器移入）。
+    const promptNodes = collect([
+        ['main_prompt_quick_edit_textarea', drawer],
+        ['impersonation_prompt_textarea', drawer],
+        ['names_behavior', drawer],
+        ['continue_postfix', drawer],
+    ]);
+
+    // 高级：续写预填充、压缩系统消息、函数调用、内联媒体（含图片画质）、推理强度、Logit 偏置，
+    // 以及同区的来源专属项（系统提示、联网搜索、交错思考、请求图片、显示推理、详细程度、Claude 预填充）。
+    // 推理强度/详细程度的容器没有 .range-block，用其 data-source 容器定位。
+    const advancedNodes = collect([
+        ['continue_prefill', range],
+        ['squash_system_messages', range],
+        ['use_sysprompt', range],
+        ['openai_enable_web_search', range],
+        ['openai_function_calling', range],
+        ['tool_reasoning_mode', range],
+        ['openai_media_inlining', range],
+        ['openai_request_images', range],
+        ['openai_show_thoughts', range],
+        ['openai_reasoning_effort', '[data-source]'],
+        ['openai_verbosity', '[data-source]'],
+        ['claude_assistant_prefill', range],
+        ['logit_bias_openai', range],
+    ]);
+
+    if (basicNodes.length === 0 && samplingNodes.length === 0) {
+        // 面板结构与预期不符时不硬搬，等下次 init/重试再看。
+        return;
+    }
+
+    const groups = document.createElement('div');
+    groups.className = 'sillydroid-host-preset-groups';
+    groups.append(
+        createPresetFold({ key: 'basic', title: '基础', nodes: basicNodes, defaultOpen: true }),
+        createPresetFold({ key: 'sampling', title: '采样', nodes: samplingNodes, defaultOpen: false }),
+        createPresetFold({ key: 'prompts', title: '提示词', nodes: promptNodes, defaultOpen: false }),
+        createPresetFold({ key: 'advanced', title: '高级', nodes: advancedNodes, defaultOpen: false }),
+    );
+    rangeBlock.prepend(groups);
+    rangeBlock.dataset.sillydroidPresetOrganized = 'true';
+}
+
+let presetPanelOrganizeAttempts = 0;
+function scheduleOrganizeOpenAiPresetPanel() {
+    organizeOpenAiPresetPanel();
+    const rangeBlock = document.getElementById('range_block_openai');
+    const done = rangeBlock instanceof HTMLElement
+        && rangeBlock.dataset.sillydroidPresetOrganized === 'true';
+    if (!done && presetPanelOrganizeAttempts < 10) {
+        presetPanelOrganizeAttempts += 1;
+        window.setTimeout(scheduleOrganizeOpenAiPresetPanel, 500);
+    }
+}
+
 
 async function init() {
     getExtensionSettings();
@@ -3491,6 +3849,7 @@ async function init() {
     applyThemeState();
     observeAndroidMultipleSelect2();
     observeWorldBookEntryEdit();
+    scheduleOrganizeOpenAiPresetPanel();
     initLiteShell();
     await ensureSettingsPanel();
 }

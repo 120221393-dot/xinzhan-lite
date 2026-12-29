@@ -1755,3 +1755,400 @@ html[data-sillydroid-theme] #rightSendForm #send_but:is(:hover, :focus-visible, 
         pointer-events: none !important;
     }
 }
+/* ── 对话补全预设页：移动端分类折叠（基础 / 采样 / 提示词 / 高级）──
+   作用域限定在预设面板容器 #left-nav-panel 内，视觉与世界书 meta fold 一致；
+   只在窄屏显示折叠标题栏，宽屏强制展开全部内容并隐藏标题栏。 */
+@media screen and (max-width: 800px) {
+
+    #left-nav-panel .sillydroid-host-preset-groups {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    #left-nav-panel .sillydroid-host-preset-fold {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    #left-nav-panel .sillydroid-host-preset-toggle {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        width: 100% !important;
+        height: 30px !important;
+        min-height: 30px !important;
+        padding: 0 10px !important;
+        margin: 0 !important;
+        border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor) 72%, transparent) !important;
+        border-radius: 6px !important;
+        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #222) 65%, transparent) !important;
+        color: var(--SmartThemeBodyColor) !important;
+        font-size: 13px !important;
+        line-height: 1 !important;
+        white-space: nowrap !important;
+        writing-mode: horizontal-tb !important;
+        box-sizing: border-box !important;
+        cursor: pointer !important;
+        opacity: 0.88 !important;
+    }
+
+    #left-nav-panel .sillydroid-host-preset-fold.is-open .sillydroid-host-preset-toggle {
+        opacity: 1 !important;
+        border-color: var(--SmartThemeQuoteColor, #8ab4f8) !important;
+        background: color-mix(in srgb, var(--SmartThemeQuoteColor, #8ab4f8) 15%, var(--SmartThemeBlurTintColor, #222)) !important;
+    }
+
+    #left-nav-panel .sillydroid-host-preset-title {
+        font-weight: 600 !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+    }
+
+    #left-nav-panel .sillydroid-host-preset-chevron {
+        font-size: 10px !important;
+        opacity: 0.78 !important;
+        flex: 0 0 auto !important;
+    }
+
+    #left-nav-panel .sillydroid-host-preset-body {
+        width: 100% !important;
+        margin-top: 4px !important;
+        padding: 6px !important;
+        border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor) 68%, transparent) !important;
+        border-radius: 6px !important;
+        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #1e1e22) 50%, transparent) !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+        box-sizing: border-box !important;
+    }
+}
+
+/* 宽屏（或横屏变宽）时不折叠：隐藏标题栏，内容全部展开，避免窄屏重排后变宽时内容被藏住。 */
+@media screen and (min-width: 801px) {
+
+    #left-nav-panel .sillydroid-host-preset-toggle {
+        display: none !important;
+    }
+
+    #left-nav-panel .sillydroid-host-preset-body {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+}
+
+/* ── Lite 外壳全面改造（聊天页 / 抽屉面板 / 角色页）──
+   全部挂在 html.sillydroid-lite-shell-active + 窄屏下；经典界面/宽屏不生效。
+   只做容器级样式，不隐藏功能按钮（原顶栏功能在外壳「更多」页有等价入口）。 */
+@media screen and (max-width: 800px) {
+    html.sillydroid-lite-shell-active {
+        --lite-shell-bar-height: 56px;
+        --lite-shell-accent: var(--SmartThemeQuoteColor, #6f8fbf);
+        --lite-shell-card: color-mix(in srgb, var(--SmartThemeBodyColor) 7%, transparent);
+        --lite-shell-card-border: color-mix(in srgb, var(--SmartThemeBodyColor) 10%, transparent);
+    }
+
+    /* 原顶栏隐藏：只藏开关按钮与背景条，抽屉容器保留（面板还在里面） */
+    html.sillydroid-lite-shell-active #top-bar {
+        display: none !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder {
+        pointer-events: none;
+        height: 0;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-toggle {
+        display: none !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content {
+        pointer-events: auto;
+    }
+    html.sillydroid-lite-shell-active .sillydroid-lite-shell-float-back {
+        display: none !important;
+    }
+
+    /* 聊天顶栏 / 抽屉返回栏 */
+    .sillydroid-lite-shell-chatbar,
+    .sillydroid-lite-shell-drawerbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: var(--lite-shell-bar-height, 56px);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 10px;
+        box-sizing: border-box;
+        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #141414) 86%, transparent);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--lite-shell-card-border, transparent);
+        color: var(--SmartThemeBodyColor);
+    }
+    .sillydroid-lite-shell-chatbar { z-index: 2990; }
+    .sillydroid-lite-shell-drawerbar { z-index: 3020; }
+    .sillydroid-lite-shell-chatbar.is-hidden,
+    .sillydroid-lite-shell-drawerbar.is-hidden {
+        display: none !important;
+        pointer-events: none !important;
+    }
+    .sillydroid-lite-shell-chatbar-btn {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--lite-shell-card, transparent);
+        color: inherit;
+        font-size: 1.05em;
+        cursor: pointer;
+    }
+    .sillydroid-lite-shell-chatbar-avatar {
+        position: relative;
+        flex: 0 0 auto;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: color-mix(in srgb, var(--lite-shell-accent, #6f8fbf) 55%, transparent);
+        font-weight: 700;
+    }
+    .sillydroid-lite-shell-chatbar-avatar img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .sillydroid-lite-shell-chatbar-name,
+    .sillydroid-lite-shell-drawerbar-title {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 700;
+        font-size: 1.05em;
+    }
+
+    /* 聊天页布局 */
+    html.sillydroid-lite-shell-active #sheld {
+        top: var(--lite-shell-bar-height) !important;
+        height: calc(100dvh - var(--lite-shell-bar-height)) !important;
+        max-height: calc(100dvh - var(--lite-shell-bar-height)) !important;
+        width: 100dvw !important;
+    }
+    html.sillydroid-lite-shell-active #chat {
+        padding: 14px 12px 18px;
+        box-sizing: border-box;
+    }
+    html.sillydroid-lite-shell-active #chat .mes {
+        margin-bottom: 14px;
+        padding: 12px 14px;
+        border: 1px solid var(--lite-shell-card-border);
+        border-radius: 20px;
+        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #1c1c1e) 72%, transparent);
+        box-sizing: border-box;
+    }
+    html.sillydroid-lite-shell-active #chat .mes[is_user="true"] {
+        border-color: color-mix(in srgb, var(--lite-shell-accent) 45%, transparent);
+        background: color-mix(in srgb, var(--lite-shell-accent) 13%, var(--SmartThemeBlurTintColor, #1c1c1e));
+    }
+    html.sillydroid-lite-shell-active #chat .mes .avatar img {
+        border-radius: 50% !important;
+        object-fit: cover;
+    }
+    html.sillydroid-lite-shell-active #chat .mes .name_text {
+        font-weight: 700;
+    }
+    html.sillydroid-lite-shell-active #chat .mes .timestamp,
+    html.sillydroid-lite-shell-active #chat .mes .mes_timer,
+    html.sillydroid-lite-shell-active #chat .mes .tokenCounterDisplay,
+    html.sillydroid-lite-shell-active #chat .mes .mesIDDisplay {
+        opacity: 0.55;
+        font-size: 0.78em;
+    }
+    html.sillydroid-lite-shell-active #chat .mes_text {
+        line-height: 1.65;
+    }
+
+    /* 输入区：悬浮圆角条（容器级，插件按钮保留） */
+    html.sillydroid-lite-shell-active #form_sheld {
+        padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+        box-sizing: border-box;
+    }
+    html.sillydroid-lite-shell-active #send_form {
+        border: 1px solid var(--lite-shell-card-border) !important;
+        border-radius: 26px !important;
+        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #1c1c1e) 88%, transparent) !important;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        padding: 4px 6px !important;
+        box-sizing: border-box;
+    }
+    html.sillydroid-lite-shell-active #send_textarea {
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+    html.sillydroid-lite-shell-active #send_but {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--lite-shell-accent);
+        color: #fff;
+        flex: 0 0 auto;
+    }
+    html.sillydroid-lite-shell-active #send_but.displayNone {
+        display: none !important;
+    }
+    html.sillydroid-lite-shell-active #options_button {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--lite-shell-card);
+        flex: 0 0 auto;
+    }
+
+    /* 抽屉面板：全屏页 */
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100dvw !important;
+        max-width: 100dvw !important;
+        min-width: unset !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        padding: calc(var(--lite-shell-bar-height) + 10px) 14px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+        background: var(--SmartThemeBlurTintColor, #141414) !important;
+        box-sizing: border-box;
+        overflow-y: auto;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content .range-block,
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content .inline-drawer {
+        border: 1px solid var(--lite-shell-card-border);
+        border-radius: 16px;
+        background: var(--lite-shell-card);
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        box-sizing: border-box;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content .text_pole,
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content select,
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content textarea {
+        border-radius: 12px !important;
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content .menu_button {
+        border-radius: 12px !important;
+        min-height: 38px;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content h3 {
+        font-size: 1.15em;
+        margin: 14px 2px 8px;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content h4 {
+        font-size: 1em;
+        margin: 12px 2px 6px;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content hr {
+        border-color: var(--lite-shell-card-border);
+        margin: 14px 0;
+    }
+
+    /* 角色页：卡片网格 */
+    html.sillydroid-lite-shell-active #rm_print_characters_block {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        align-content: start;
+    }
+    html.sillydroid-lite-shell-active #rm_print_characters_block .character_select,
+    html.sillydroid-lite-shell-active #rm_print_characters_block .group_select {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: auto !important;
+        border: 1px solid var(--lite-shell-card-border);
+        border-radius: 18px;
+        background: var(--lite-shell-card);
+        padding: 8px;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+    html.sillydroid-lite-shell-active #rm_print_characters_block .character_select .avatar,
+    html.sillydroid-lite-shell-active #rm_print_characters_block .group_select .avatar {
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 3 / 4;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    html.sillydroid-lite-shell-active #rm_print_characters_block .character_select .avatar img,
+    html.sillydroid-lite-shell-active #rm_print_characters_block .group_select .avatar img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover;
+        border-radius: 12px !important;
+    }
+    html.sillydroid-lite-shell-active #rm_print_characters_block .character_select_container {
+        width: 100% !important;
+    }
+    html.sillydroid-lite-shell-active #rm_print_characters_block .ch_name {
+        display: block;
+        margin-top: 6px;
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    html.sillydroid-lite-shell-active #rm_print_characters_block .ch_description,
+    html.sillydroid-lite-shell-active #rm_print_characters_block .ch_additional_info,
+    html.sillydroid-lite-shell-active #rm_print_characters_block .tags {
+        display: none !important;
+    }
+
+    /* 首页/更多打磨：与新设计统一 */
+    html.sillydroid-lite-shell-active .sillydroid-lite-shell-chat-item,
+    html.sillydroid-lite-shell-active .sillydroid-lite-shell-card {
+        border-radius: 20px;
+        border: 1px solid var(--lite-shell-card-border);
+    }
+    html.sillydroid-lite-shell-active .sillydroid-lite-shell-nav-item.is-active {
+        background: color-mix(in srgb, var(--lite-shell-accent) 16%, transparent);
+    }
+    html.sillydroid-lite-shell-active .sillydroid-lite-shell-search {
+        border-radius: 999px;
+        border: 1px solid var(--lite-shell-card-border);
+    }
+
+    /* 弹窗圆角统一 */
+    html.sillydroid-lite-shell-active .popup {
+        border-radius: 20px !important;
+    }
+}
+
+/* 功能目录搜索过滤隐藏 */
+.sillydroid-lite-shell .is-hidden {
+    display: none !important;
+}
