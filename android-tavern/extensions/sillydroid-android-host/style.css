@@ -1600,6 +1600,37 @@ html[data-sillydroid-theme] #rightSendForm #send_but:is(:hover, :focus-visible, 
     color: color-mix(in srgb, var(--SmartThemeBodyColor) 62%, transparent);
 }
 
+.sillydroid-lite-shell-chat-badge {
+    flex: 0 0 auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #6f8fbf) 28%, transparent);
+    color: color-mix(in srgb, var(--SmartThemeBodyColor) 88%, transparent);
+    font-size: 0.72em;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.sillydroid-lite-shell-avatar-collage {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+}
+
+.sillydroid-lite-shell-avatar-collage.is-single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.sillydroid-lite-shell-avatar-collage img {
+    position: static;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+}
+
 .sillydroid-lite-shell-empty {
     padding: 56px 20px;
     text-align: center;
@@ -1613,6 +1644,22 @@ html[data-sillydroid-theme] #rightSendForm #send_but:is(:hover, :focus-visible, 
 
 .sillydroid-lite-shell-empty-text {
     color: color-mix(in srgb, var(--SmartThemeBodyColor) 62%, transparent);
+}
+
+.sillydroid-lite-shell-empty-action {
+    margin-top: 20px;
+    padding: 12px 26px;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #6f8fbf) 82%, transparent);
+    color: var(--SmartThemeBodyColor);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sillydroid-lite-shell-empty-action:active {
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #6f8fbf) 62%, transparent);
 }
 
 .sillydroid-lite-shell-group-title {

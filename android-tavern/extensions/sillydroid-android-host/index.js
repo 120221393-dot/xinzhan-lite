@@ -1,6 +1,9 @@
 import { Popup, POPUP_TYPE } from '../../../popup.js';
 import { extension_settings } from '../../../extensions.js';
-import { eventSource, event_types, saveSettingsDebounced } from '../../../../script.js';
+import { eventSource, event_types, saveSettingsDebounced, setActiveGroup } from '../../../../script.js';
+// openGroupById 是上游 group-chats.js 导出的「选中并打开群聊」入口；
+// getContext() 只暴露 groups/groupId/openGroupChat，后者仅切换已选中群的聊天文件，不能用来选群。
+import { openGroupById } from '../../../group-chats.js';
 
 const extensionName = 'sillydroid-android-host';
 const extensionFolderPath = `scripts/extensions/third-party/${extensionName}`;
@@ -3211,17 +3214,103 @@ function formatLiteShellTime(timestamp) {
     return `${date.getMonth() + 1}月${date.getDate()}日`;
 }
 
-function liteShellSummaryText(character, context, index) {
-    if (context && String(context.characterId) === String(index) && Array.isArray(context.chat)) {
-        for (let i = context.chat.length - 1; i >= 0; i--) {
-            const mes = context.chat[i];
-            if (mes && !mes.is_system && typeof mes.mes === 'string' && mes.mes.trim()) {
-                return mes.mes.replace(/\{\{[^}]*\}\}/g, '').replace(/[*#>`]/g, '').trim();
-            }
+function liteShellLastMessageText(context) {
+    if (!Array.isArray(context?.chat)) return '';
+    for (let i = context.chat.length - 1; i >= 0; i--) {
+        const mes = context.chat[i];
+        if (mes && !mes.is_system && typeof mes.mes === 'string' && mes.mes.trim()) {
+            return mes.mes.replace(/\{\{[^}]*\}\}/g, '').replace(/[*#>`]/g, '').trim();
         }
+    }
+    return '';
+}
+
+function liteShellSummaryText(character, context, index) {
+    if (context && !context.groupId && String(context.characterId) === String(index)) {
+        const lastMessage = liteShellLastMessageText(context);
+        if (lastMessage) return lastMessage;
     }
     const fallback = character?.description || character?.first_mes || '';
     return String(fallback).replace(/\{\{[^}]*\}\}/g, '').replace(/[*#>`]/g, '').trim();
+}
+
+// 群成员在上游以角色头像文件名存放在 group.members 里（group-chats.js getGroupMembers 同款查法）。
+function liteShellGroupMembers(group, characters) {
+    if (!Array.isArray(group?.members)) return [];
+    return group.members
+        .map(member => characters.find(character => character?.avatar === member))
+        .filter(Boolean);
+}
+
+function liteShellGroupSummaryText(group, context, characters) {
+    if (context && String(context.groupId) === String(group.id)) {
+        const lastMessage = liteShellLastMessageText(context);
+        if (lastMessage) return lastMessage;
+    }
+    const memberNames = liteShellGroupMembers(group, characters)
+        .map(character => character.name)
+        .filter(name => typeof name === 'string' && name);
+    if (memberNames.length > 0) {
+        return `${memberNames.length} 人 · ${memberNames.join('、')}`;
+    }
+    return '点开开始群聊';
+}
+
+function liteShellAvatarImage(context, avatarFile) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.src = context?.getThumbnailUrl
+        ? context.getThumbnailUrl('avatar', avatarFile)
+        : `/thumbnail?type=avatar&file=${encodeURIComponent(avatarFile)}`;
+    img.addEventListener('error', () => img.remove());
+    return img;
+}
+
+function liteShellGroupAvatar(group, context, characters) {
+    const avatarWrap = liteShellEl('span', 'sillydroid-lite-shell-avatar sillydroid-lite-shell-avatar-group');
+    // 与上游 getGroupAvatar 一致：avatar_url 只有 data: 或 user 路径才算自定义群头像，
+    // 否则（如默认 img/ai4.png）用成员头像拼贴。
+    const avatarUrl = typeof group.avatar_url === 'string' ? group.avatar_url : '';
+    if (avatarUrl.startsWith('data:') || avatarUrl.startsWith('user') || avatarUrl.startsWith('/user')) {
+        avatarWrap.appendChild(liteShellEl('i', 'fa-solid fa-users sillydroid-lite-shell-avatar-letter'));
+        const img = document.createElement('img');
+        img.alt = '';
+        img.loading = 'lazy';
+        img.src = avatarUrl;
+        img.addEventListener('error', () => img.remove());
+        avatarWrap.appendChild(img);
+        return avatarWrap;
+    }
+    const memberAvatars = liteShellGroupMembers(group, characters)
+        .map(character => character.avatar)
+        .filter(avatar => avatar && avatar !== 'none')
+        .slice(0, 4);
+    if (memberAvatars.length === 0) {
+        avatarWrap.appendChild(liteShellEl('i', 'fa-solid fa-users sillydroid-lite-shell-avatar-letter'));
+        return avatarWrap;
+    }
+    const collage = liteShellEl('span',
+        `sillydroid-lite-shell-avatar-collage${memberAvatars.length === 1 ? ' is-single' : ''}`);
+    for (const avatarFile of memberAvatars) {
+        collage.appendChild(liteShellAvatarImage(context, avatarFile));
+    }
+    avatarWrap.appendChild(collage);
+    return avatarWrap;
+}
+
+async function openLiteShellGroup(group) {
+    const wasSelected = String(getTavernContext()?.groupId) === String(group.id);
+    hideLiteShell();
+    // openGroupById 已选中该群时返回 false（无需切换）；生成中/保存中也会返回 false 且不切换。
+    const opened = await openGroupById(group.id);
+    if (opened || wasSelected) {
+        // 与上游欢迎页/角色列表点击一致：记为下次启动自动打开的群，并保存设置。
+        setActiveGroup(group.id);
+        saveSettingsDebounced();
+    }
+    updateLiteShellChatBar();
+    syncLiteShellChrome();
 }
 
 function renderLiteShellHomeList() {
@@ -3229,57 +3318,90 @@ function renderLiteShellHomeList() {
     if (!(list instanceof HTMLElement)) return;
     const context = getTavernContext();
     const characters = Array.isArray(context?.characters) ? context.characters : [];
+    const groups = Array.isArray(context?.groups) ? context.groups : [];
     const keyword = liteShellSearchText.trim().toLowerCase();
-    const entries = characters
-        .map((character, index) => ({ character, index }))
-        .filter(({ character }) => character && typeof character.name === 'string')
-        .filter(({ character }) => !keyword || character.name.toLowerCase().includes(keyword))
-        .sort((a, b) => (Number(b.character.date_last_chat) || 0) - (Number(a.character.date_last_chat) || 0));
+    // 角色与群聊按最近聊天时间混排；两者 date_last_chat 都是毫秒时间戳（上游服务端/前端同口径）。
+    const entries = [
+        ...characters
+            .map((character, index) => ({ kind: 'character', character, index, name: character?.name }))
+            .filter(entry => typeof entry.name === 'string'),
+        ...groups
+            .map(group => ({ kind: 'group', group, name: group?.name }))
+            .filter(entry => typeof entry.name === 'string' && entry.group.id !== undefined && entry.group.id !== null),
+    ]
+        .filter(entry => {
+            if (!keyword) return true;
+            if (entry.name.toLowerCase().includes(keyword)) return true;
+            // 群聊还能按成员名搜，新手只记得群里有谁时也能找到。
+            return entry.kind === 'group' && liteShellGroupMembers(entry.group, characters)
+                .some(character => typeof character.name === 'string'
+                    && character.name.toLowerCase().includes(keyword));
+        })
+        .sort((a, b) => {
+            const aTime = Number(a.kind === 'group' ? a.group.date_last_chat : a.character.date_last_chat) || 0;
+            const bTime = Number(b.kind === 'group' ? b.group.date_last_chat : b.character.date_last_chat) || 0;
+            return bTime - aTime;
+        });
 
     list.replaceChildren();
     if (entries.length === 0) {
+        const trulyEmpty = characters.length === 0 && groups.length === 0;
         const empty = liteShellEl('div', 'sillydroid-lite-shell-empty');
         empty.appendChild(liteShellEl('div', 'sillydroid-lite-shell-empty-title',
-            characters.length === 0 ? '还没有角色' : '没有找到角色'));
+            trulyEmpty ? '还没有角色' : '没有找到角色或群聊'));
         empty.appendChild(liteShellEl('div', 'sillydroid-lite-shell-empty-text',
-            characters.length === 0 ? '点下方「角色」导入或创建你的第一个角色吧。' : '换个名字试试。'));
+            trulyEmpty ? '导入或创建你的第一个角色，就可以开始聊天了。' : '换个名字试试。'));
+        if (trulyEmpty) {
+            // 新手第一步直达角色面板（导入/创建都在那里），不用先猜底部导航。
+            const action = liteShellEl('button', 'sillydroid-lite-shell-empty-action', '导入或创建角色');
+            action.type = 'button';
+            action.addEventListener('click', () => openTavernDrawer(liteShellDrawerTargets.characters));
+            empty.appendChild(action);
+        }
         list.appendChild(empty);
         return;
     }
 
-    for (const { character, index } of entries) {
+    for (const entry of entries) {
+        const isGroup = entry.kind === 'group';
         const item = liteShellEl('button', 'sillydroid-lite-shell-chat-item');
         item.type = 'button';
-        const avatarWrap = liteShellEl('span', 'sillydroid-lite-shell-avatar');
-        avatarWrap.appendChild(liteShellEl('span', 'sillydroid-lite-shell-avatar-letter',
-            character.name.trim().charAt(0) || '?'));
-        if (character.avatar) {
-            const img = document.createElement('img');
-            img.alt = '';
-            img.loading = 'lazy';
-            img.src = context?.getThumbnailUrl
-                ? context.getThumbnailUrl('avatar', character.avatar)
-                : `/thumbnail?type=avatar&file=${encodeURIComponent(character.avatar)}`;
-            img.addEventListener('error', () => img.remove());
-            avatarWrap.appendChild(img);
+        if (isGroup) {
+            item.appendChild(liteShellGroupAvatar(entry.group, context, characters));
+        } else {
+            const avatarWrap = liteShellEl('span', 'sillydroid-lite-shell-avatar');
+            avatarWrap.appendChild(liteShellEl('span', 'sillydroid-lite-shell-avatar-letter',
+                entry.name.trim().charAt(0) || '?'));
+            if (entry.character.avatar) {
+                avatarWrap.appendChild(liteShellAvatarImage(context, entry.character.avatar));
+            }
+            item.appendChild(avatarWrap);
         }
-        item.appendChild(avatarWrap);
 
         const main = liteShellEl('span', 'sillydroid-lite-shell-chat-main');
         const topRow = liteShellEl('span', 'sillydroid-lite-shell-chat-top');
-        topRow.appendChild(liteShellEl('span', 'sillydroid-lite-shell-chat-name', character.name));
+        topRow.appendChild(liteShellEl('span', 'sillydroid-lite-shell-chat-name', entry.name));
+        if (isGroup) {
+            topRow.appendChild(liteShellEl('span', 'sillydroid-lite-shell-chat-badge', '群聊'));
+        }
         topRow.appendChild(liteShellEl('span', 'sillydroid-lite-shell-chat-time',
-            formatLiteShellTime(character.date_last_chat)));
+            formatLiteShellTime(isGroup ? entry.group.date_last_chat : entry.character.date_last_chat)));
         main.appendChild(topRow);
         main.appendChild(liteShellEl('span', 'sillydroid-lite-shell-chat-summary',
-            liteShellSummaryText(character, context, index) || '点开开始聊天'));
+            isGroup
+                ? liteShellGroupSummaryText(entry.group, context, characters)
+                : (liteShellSummaryText(entry.character, context, entry.index) || '点开开始聊天')));
         item.appendChild(main);
 
         item.addEventListener('click', () => {
+            if (isGroup) {
+                void openLiteShellGroup(entry.group);
+                return;
+            }
             hideLiteShell();
             const ctx = getTavernContext();
             if (ctx?.selectCharacterById) {
-                void ctx.selectCharacterById(index);
+                void ctx.selectCharacterById(entry.index);
             }
         });
         list.appendChild(item);
@@ -3401,7 +3523,7 @@ function buildLiteShell() {
     searchWrap.appendChild(liteShellEl('i', 'fa-solid fa-magnifying-glass'));
     const searchInput = document.createElement('input');
     searchInput.type = 'search';
-    searchInput.placeholder = '搜索角色';
+    searchInput.placeholder = '搜索角色或群聊';
     searchInput.addEventListener('input', () => {
         liteShellSearchText = searchInput.value;
         renderLiteShellHomeList();
@@ -3466,6 +3588,11 @@ function syncLiteShellFloats() {
     syncLiteShellChrome();
 }
 
+function isLiteShellVisible() {
+    const root = document.getElementById(liteShellRootId);
+    return root instanceof HTMLElement && !root.classList.contains('is-hidden');
+}
+
 function showLiteShell(page = 'home') {
     if (!isLiteShellEnabled()) return;
     buildLiteShell();
@@ -3505,23 +3632,34 @@ function syncLiteShellVisibility(enabled) {
 }
 
 function initLiteShell() {
+    // 首次构建才默认显示首页；init 可能被 activate 与 jQuery 入口重复调用，
+    // 若用户已经进入聊天/抽屉（外壳已隐藏），重复 init 不得把外壳重新盖回去。
+    const shellAlreadyBuilt = document.getElementById(liteShellRootId) instanceof HTMLElement;
+    const shellWasVisible = isLiteShellVisible();
     buildLiteShell();
     observeLiteShellDrawers();
     updateLiteShellChatBar();
     syncLiteShellChrome();
-    if (isLiteShellEnabled()) {
-        showLiteShell('home');
+    if (isLiteShellEnabled() && (!shellAlreadyBuilt || shellWasVisible)) {
+        showLiteShell(shellAlreadyBuilt ? liteShellPage : 'home');
     } else {
         syncLiteShellFloats();
     }
     if (liteShellEventsBound) return;
     liteShellEventsBound = true;
-    // 角色数据在 APP_READY 后才齐全；打开首页时也会现取，这里保证首屏列表正确。
+    // 角色/群聊数据在 APP_READY 后才齐全；打开首页时也会现取，这里保证首屏列表正确。
+    // 但若用户在 APP_READY 前已点进聊天或打开抽屉（外壳已隐藏），只刷新数据，
+    // 不重新显示外壳盖住聊天页，也不关掉用户正在看的抽屉。
     eventSource.on(event_types.APP_READY, () => {
         observeLiteShellDrawers();
         updateLiteShellChatBar();
-        if (isLiteShellEnabled()) {
+        if (isLiteShellEnabled() && isLiteShellVisible()) {
             showLiteShell(liteShellPage);
+        } else {
+            if (liteShellPage === 'home') {
+                renderLiteShellHomeList();
+            }
+            syncLiteShellFloats();
         }
         syncLiteShellChrome();
     });
