@@ -258,7 +258,9 @@ jobs:
               --repo '${{ github.repository }}' \
               --target '${{ github.sha }}' \
               --title '${{ needs.plan.outputs.rootfs_release_title }}' \
-              --notes-file "$release_notes_file"
+              --notes-file "$release_notes_file" \
+              --prerelease \
+              --latest=false
           fi
 
           gh release edit '${{ needs.plan.outputs.rootfs_release_tag }}' \
@@ -397,7 +399,9 @@ jobs:
               --repo '${{ github.repository }}' \
               --target '${{ github.sha }}' \
               --title '${{ needs.plan.outputs.dependency_release_title }}' \
-              --notes-file "$release_notes_file"
+              --notes-file "$release_notes_file" \
+              --prerelease \
+              --latest=false
           fi
 
           gh release edit '${{ needs.plan.outputs.dependency_release_tag }}' \
@@ -571,7 +575,9 @@ jobs:
               --repo '${{ github.repository }}' \
               --target '${{ github.sha }}' \
               --title '${{ needs.plan.outputs.server_release_title }}' \
-              --notes-file "$release_notes_file"
+              --notes-file "$release_notes_file" \
+              --prerelease \
+              --latest=false
           fi
 
           gh release edit '${{ needs.plan.outputs.server_release_tag }}' \
@@ -971,6 +977,7 @@ jobs:
                 --target '${{ github.sha }}' \
                 --title '${{ needs.plan.outputs.release_title }}' \
                 --notes-file "$release_notes_file" \
+                --latest \
                 "$release_apk_asset" \
                 "$release_sha_asset" \
                 "$release_update_asset"

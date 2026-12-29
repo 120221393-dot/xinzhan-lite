@@ -1,12 +1,12 @@
 # 心栈 Lite Android
 
 [![APK Action](https://img.shields.io/github/actions/workflow/status/120221393-dot/xinzhan-lite/sillydroid-upstream-apk.yml?label=心栈%20Lite%20APK)](https://github.com/120221393-dot/xinzhan-lite/actions/workflows/sillydroid-upstream-apk.yml)
-[![Latest Release](https://img.shields.io/github/v/release/120221393-dot/xinzhan-lite?include_prereleases&display_name=tag&label=心栈%20Lite%20版本)](https://github.com/120221393-dot/xinzhan-lite/releases)
+[![Latest Release](https://img.shields.io/github/v/release/120221393-dot/xinzhan-lite?display_name=tag&label=心栈%20Lite%20版本)](https://github.com/120221393-dot/xinzhan-lite/releases)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-red)](LICENSE)
 
-> **项目定位（双分支独立维护）**
+> **项目定位（双项目独立维护）**
 > - **心栈 Lite**（本仓库 `120221393-dot/xinzhan-lite`，包名 `com.jm.xinzhanlite.debug`）：面向**新手友好的 UI 设计与交互简化**，在保留完整酒馆功能的前提下降低操作与理解门槛，可与主版同时安装共存。
-> - **心栈（主版）**（独立仓库 [`120221393-dot/SillyDroid`](https://github.com/120221393-dot/SillyDroid)，包名 `com.jm.sillydroid.debug`）：面向**酒馆个性化微调与深度定制**。
+> - **心栈（主版）**（独立仓库 [`120221393-dot/xinzhan`](https://github.com/120221393-dot/xinzhan)，包名 `com.jm.sillydroid.debug`）：面向**酒馆个性化微调与深度定制**。
 > - 问题反馈与报错提交：[GitHub Issues](https://github.com/120221393-dot/xinzhan-lite/issues)
 
 这个仓库维护 心栈 Lite Android 宿主、离线运行时打包链，以及基于指定 SillyTavern tag 的 APK 构建与发布流程。

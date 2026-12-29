@@ -409,10 +409,7 @@ server_manifest_name='server-source-manifest.json'
 artifact_name="xinzhan-lite-android-v${host_version}-${safe_tag}"
 release_tag="xinzhan-lite-v${host_version}-${safe_tag}"
 release_title="心栈 Lite v${host_version} / Tavern ${normalized_tag}"
-release_prerelease='true'
-if [[ "$build_type" == 'release' ]]; then
-    release_prerelease='false'
-fi
+release_prerelease='false'
 
 emit tavern_tag "$normalized_tag"
 emit safe_tag "$safe_tag"
