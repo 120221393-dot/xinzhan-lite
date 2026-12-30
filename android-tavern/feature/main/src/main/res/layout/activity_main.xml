@@ -91,23 +91,13 @@
                 android:orientation="vertical"
                 android:padding="@dimen/sillydroid_space_md">
 
-                <ProgressBar
-                    android:id="@+id/bootstrapProgress"
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="@dimen/sillydroid_bootstrap_progress_width"
-                    android:layout_height="@dimen/sillydroid_bootstrap_progress_height"
+                <ImageView
+                    android:id="@+id/bootstrapMascot"
+                    android:layout_width="132dp"
+                    android:layout_height="151dp"
                     android:layout_marginBottom="@dimen/sillydroid_space_lg"
-                    android:max="100"
-                    android:progress="0" />
-
-                <TextView
-                    android:id="@+id/bootstrapProgressLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/sillydroid_space_4xl"
-                    android:text="@string/bootstrap_progress_indeterminate"
-                    android:textAppearance="@style/TextAppearance.MaterialComponents.Caption"
-                    android:textColor="@color/bootstrap_overlay_secondary_text" />
+                    android:contentDescription="@null"
+                    android:src="@drawable/xz_mascot_vector" />
 
                 <TextView
                     android:id="@+id/bootstrapTitle"
@@ -120,12 +110,47 @@
 
                 <TextView
                     android:id="@+id/bootstrapStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_height="24dp"
+                    android:ellipsize="end"
                     android:gravity="center"
+                    android:maxLines="1"
                     android:text="@string/bootstrap_idle"
                     android:textAppearance="@style/TextAppearance.MaterialComponents.Body1"
                     android:textColor="@color/bootstrap_overlay_body" />
+
+                <ProgressBar
+                    android:id="@+id/bootstrapProgress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="@dimen/sillydroid_bootstrap_progress_width"
+                    android:layout_height="@dimen/sillydroid_bootstrap_progress_height"
+                    android:layout_marginTop="@dimen/sillydroid_space_lg"
+                    android:layout_marginBottom="@dimen/sillydroid_space_sm"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressTint="#FF8A3D"
+                    android:progressBackgroundTint="#FF2B303D" />
+
+                <TextView
+                    android:id="@+id/bootstrapProgressLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="20dp"
+                    android:layout_marginBottom="@dimen/sillydroid_space_3xl"
+                    android:text="@string/bootstrap_progress_indeterminate"
+                    android:textAppearance="@style/TextAppearance.MaterialComponents.Caption"
+                    android:textColor="@color/bootstrap_overlay_secondary_text" />
+
+                <TextView
+                    android:id="@+id/bootstrapWarmTip"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:lineSpacingExtra="3dp"
+                    android:paddingStart="@dimen/sillydroid_space_3xl"
+                    android:paddingEnd="@dimen/sillydroid_space_3xl"
+                    android:text="@string/bootstrap_warm_tip"
+                    android:textAppearance="@style/TextAppearance.MaterialComponents.Caption"
+                    android:textColor="@color/bootstrap_overlay_secondary_text" />
 
                 <Button
                     android:id="@+id/bootstrapRetry"

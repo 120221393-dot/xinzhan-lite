@@ -8,17 +8,17 @@
 -->
 <resources>
     <!-- bootstrap 启动覆盖层（首次冷启动 / 重启 tavern 时） -->
-    <color name="bootstrap_overlay_background">#FF111827</color>
-    <color name="bootstrap_overlay_title">#F8FAFC</color>
-    <color name="bootstrap_overlay_body">#CBD5E1</color>
-    <color name="bootstrap_overlay_secondary_text">#9CA3AF</color>
-    <color name="bootstrap_overlay_icon_tint">#F8FAFC</color>
-    <color name="bootstrap_overlay_icon_button_background">#FF1F2937</color>
-    <color name="bootstrap_overlay_icon_button_stroke">#FF334155</color>
+    <color name="bootstrap_overlay_background">#FF0F1115</color>
+    <color name="bootstrap_overlay_title">#FFF2F3F5</color>
+    <color name="bootstrap_overlay_body">#FFC8CDD8</color>
+    <color name="bootstrap_overlay_secondary_text">#FF9AA3B2</color>
+    <color name="bootstrap_overlay_icon_tint">#FFF2F3F5</color>
+    <color name="bootstrap_overlay_icon_button_background">#FF1D212B</color>
+    <color name="bootstrap_overlay_icon_button_stroke">#FF2B303D</color>
     <color name="bootstrap_update_badge_background">#DC2626</color>
 
     <!-- WebView 出现前的占位背景，避免白屏闪一下 -->
-    <color name="tavern_webview_background">#FF111827</color>
+    <color name="tavern_webview_background">#FF0F1115</color>
 
     <!-- 悬浮日志气泡 + 面板 -->
     <color name="floating_logs_panel_background">#111827</color>

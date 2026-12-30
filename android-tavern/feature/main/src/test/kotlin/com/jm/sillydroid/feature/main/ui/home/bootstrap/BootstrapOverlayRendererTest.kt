@@ -50,8 +50,11 @@ class BootstrapOverlayRendererTest {
             retryLabel = { "retry" },
             progressLabel = { "$it%" },
             progressIndeterminate = { "indeterminate" },
-            startupElapsed = { "elapsed $it" },
-            tavernLogTail = { "tail $it" }
+            statusPreparing = { "preparing" },
+                statusUnpacking = { "unpacking" },
+                statusStarting = { "starting" },
+                statusFailed = { "failed" },
+
         )
         return BootstrapOverlayRenderer(
             views = views,

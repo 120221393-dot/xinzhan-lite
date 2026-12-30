@@ -83,8 +83,10 @@ class BootstrapOverlayHost(
                 retryLabel = { activity.getString(R.string.bootstrap_retry) },
                 progressLabel = { percent -> activity.getString(R.string.bootstrap_progress_label, percent) },
                 progressIndeterminate = { activity.getString(R.string.bootstrap_progress_indeterminate) },
-                startupElapsed = { seconds -> activity.getString(R.string.bootstrap_startup_elapsed, seconds) },
-                tavernLogTail = { line -> activity.getString(R.string.bootstrap_startup_tavern_log_tail, line) }
+                statusPreparing = { activity.getString(R.string.bootstrap_status_preparing) },
+                statusUnpacking = { activity.getString(R.string.bootstrap_status_unpacking) },
+                statusStarting = { activity.getString(R.string.bootstrap_status_starting) },
+                statusFailed = { activity.getString(R.string.bootstrap_status_failed) }
             ),
             syncSettingsEntryState = ::syncBootstrapSettingsEntryState,
             showBrowser = { url -> browserHost.showBrowser(url) },

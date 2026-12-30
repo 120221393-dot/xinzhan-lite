@@ -35,8 +35,11 @@ class BootstrapOverlayRendererConfiguringDetailsTest {
                 retryLabel = { "retry" },
                 progressLabel = { "$it%" },
                 progressIndeterminate = { "indeterminate" },
-                startupElapsed = { "elapsed $it" },
-                tavernLogTail = { "tail $it" }
+                statusPreparing = { "preparing" },
+                statusUnpacking = { "unpacking" },
+                statusStarting = { "starting" },
+                statusFailed = { "failed" },
+
             ),
             syncSettingsEntryState = {},
             showBrowser = {},
@@ -59,6 +62,6 @@ class BootstrapOverlayRendererConfiguringDetailsTest {
             )
         )
 
-        verify(statusView).text = "paused-message\npaused-details\nport 8000 occupied"
+        verify(statusView).text = "paused-message\npaused-details"
     }
 }

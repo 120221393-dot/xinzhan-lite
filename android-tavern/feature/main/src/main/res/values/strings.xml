@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="bootstrap_title">本地服务启动中</string>
-    <string name="bootstrap_idle">正在准备 心栈 宿主环境。</string>
-    <string name="bootstrap_progress_label">初始化进度 %1$d%%</string>
-    <string name="bootstrap_progress_indeterminate">正在准备启动步骤…</string>
+    <string name="bootstrap_title">心栈 Lite</string>
+    <string name="bootstrap_idle">正在打开心栈…</string>
+    <string name="bootstrap_progress_label">%1$d%%</string>
+    <string name="bootstrap_progress_indeterminate">正在准备…</string>
     <string name="bootstrap_startup_elapsed">已等待 %1$d 秒。</string>
     <string name="bootstrap_startup_tavern_log_tail">酒馆启动日志：%1$s</string>
-    <string name="bootstrap_paused_message">本地 Tavern 服务已暂停。</string>
+    <string name="bootstrap_paused_message">已暂停</string>
     <string name="bootstrap_paused_details">如需继续启动，请点击“继续启动”。</string>
+    <string name="bootstrap_warm_tip">第一次打开会慢一点，正在为您准备好一切，之后就会快很多。</string>
+    <string name="bootstrap_status_preparing">正在准备…</string>
+    <string name="bootstrap_status_unpacking">正在整理房间…</string>
+    <string name="bootstrap_status_starting">马上就好…</string>
+    <string name="bootstrap_status_failed">打开失败了</string>
     <string name="bootstrap_retry">重新尝试</string>
     <string name="bootstrap_resume">继续启动</string>
     <string name="bootstrap_settings_open">打开启动设置</string>

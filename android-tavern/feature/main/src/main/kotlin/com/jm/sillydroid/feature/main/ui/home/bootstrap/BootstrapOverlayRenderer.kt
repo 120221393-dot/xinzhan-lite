@@ -69,77 +69,29 @@ class BootstrapOverlayRenderer(
     }
 
     private fun renderStatusText(snapshot: BootstrapSessionSnapshot) {
-        val displayMessage = if (snapshot.lifecycle == BootstrapLifecycle.CONFIGURING) {
-            text.pausedMessage()
-        } else {
-            snapshot.statusMessage
-        }
-        val baseDetails = if (snapshot.lifecycle == BootstrapLifecycle.CONFIGURING) {
-            // CONFIGURING 不止可能来自“主动进设置”，也可能来自启动期暂停；
-            // 因此除了固定引导文案，还要把 runtime 给出的暂停原因继续展示出来。
-            listOf(text.pausedDetails(), snapshot.statusDetails)
-                .filter { detail -> detail.isNotBlank() }
-                .joinToString(separator = "\n")
-        } else {
-            snapshot.statusDetails
-        }
-        val displayDetails = buildDisplayDetails(
-            snapshot = snapshot,
-            baseDetails = baseDetails
-        )
-
-        val renderedText = if (displayDetails.isBlank()) {
-            displayMessage
-        } else {
-            buildString {
-                append(displayMessage)
-                append('\n')
-                append(displayDetails)
+        // 加载页只显示一句大白话状态；技术细节（条目数、脚本、日志）只进日志，不上屏。
+        val displayMessage = when (snapshot.lifecycle) {
+            BootstrapLifecycle.CONFIGURING -> text.pausedMessage()
+            BootstrapLifecycle.FAILED_BLOCKED,
+            BootstrapLifecycle.FAILED_ERROR -> text.statusFailed()
+            BootstrapLifecycle.READY_MONITORING -> text.statusStarting()
+            else -> when {
+                snapshot.progressPercent >= 85 -> text.statusStarting()
+                snapshot.progressPercent >= 25 -> text.statusUnpacking()
+                else -> text.statusPreparing()
             }
         }
+        // 只有暂停/失败时才附带原因说明，正常启动不堆文字。
+        val detail = when (snapshot.lifecycle) {
+            BootstrapLifecycle.CONFIGURING -> text.pausedDetails()
+            BootstrapLifecycle.FAILED_BLOCKED,
+            BootstrapLifecycle.FAILED_ERROR -> snapshot.lastFailure?.diagnosis?.displayText().orEmpty()
+            else -> ""
+        }
+        val renderedText = if (detail.isBlank()) displayMessage else "$displayMessage\n$detail"
         if (views.status.text?.toString() != renderedText) {
             views.status.text = renderedText
         }
-    }
-
-    private fun buildDisplayDetails(
-        snapshot: BootstrapSessionSnapshot,
-        baseDetails: String
-    ): String {
-        val sections = mutableListOf<String>()
-        if (baseDetails.isNotBlank()) {
-            sections += baseDetails
-        }
-
-        if (snapshot.derivedUiFlags.showWaitingTimer) {
-            val elapsedSeconds = snapshot.currentStepElapsedSeconds
-            if (elapsedSeconds != null) {
-                sections += text.startupElapsed(elapsedSeconds)
-            }
-        }
-
-        if (snapshot.derivedUiFlags.showTavernStartupTail) {
-            val tavernLogLine = resolveDisplayedTavernLogLine(snapshot)
-            if (tavernLogLine != null) {
-                sections += text.tavernLogTail(tavernLogLine)
-            }
-        }
-
-        val failureDiagnosis = snapshot.lastFailure
-            ?.takeIf {
-                snapshot.lifecycle == BootstrapLifecycle.CONFIGURING ||
-                    snapshot.lifecycle == BootstrapLifecycle.FAILED_BLOCKED ||
-                    snapshot.lifecycle == BootstrapLifecycle.FAILED_ERROR
-            }
-            ?.diagnosis
-            ?.displayText()
-            .orEmpty()
-        if (failureDiagnosis.isNotBlank()) {
-            // 失败诊断必须跟随 overlay 主提示展示，保证用户不用先打开实时日志也能看到阶段、原因和处理方案。
-            sections += failureDiagnosis
-        }
-
-        return sections.joinToString(separator = "\n")
     }
 
     private fun renderProgress(snapshot: BootstrapSessionSnapshot) {
@@ -158,13 +110,6 @@ class BootstrapOverlayRenderer(
         }
     }
 
-    private fun resolveDisplayedTavernLogLine(snapshot: BootstrapSessionSnapshot): String? {
-        if (!snapshot.derivedUiFlags.showTavernStartupTail) {
-            return null
-        }
-
-        return snapshot.currentTavernServerLogLine.takeIf { it.isNotBlank() }
-    }
 }
 
 /**
@@ -191,6 +136,8 @@ data class BootstrapOverlayText(
     val retryLabel: () -> String,
     val progressLabel: (percent: Int) -> String,
     val progressIndeterminate: () -> String,
-    val startupElapsed: (seconds: Int) -> String,
-    val tavernLogTail: (line: String) -> String
+    val statusPreparing: () -> String,
+    val statusUnpacking: () -> String,
+    val statusStarting: () -> String,
+    val statusFailed: () -> String
 )

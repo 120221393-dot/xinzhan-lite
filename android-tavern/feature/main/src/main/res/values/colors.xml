@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bootstrap_overlay_background">#FFF7F7F7</color>
-    <color name="bootstrap_overlay_title">#111827</color>
-    <color name="bootstrap_overlay_body">#374151</color>
-    <color name="bootstrap_overlay_secondary_text">#6B7280</color>
-    <color name="bootstrap_overlay_icon_tint">#111827</color>
-    <color name="bootstrap_overlay_icon_button_background">#FFFFFFFF</color>
-    <color name="bootstrap_overlay_icon_button_stroke">#FFE5E7EB</color>
+    <color name="bootstrap_overlay_background">#FF0F1115</color>
+    <color name="bootstrap_overlay_title">#FFF2F3F5</color>
+    <color name="bootstrap_overlay_body">#FFC8CDD8</color>
+    <color name="bootstrap_overlay_secondary_text">#FF9AA3B2</color>
+    <color name="bootstrap_overlay_icon_tint">#FFF2F3F5</color>
+    <color name="bootstrap_overlay_icon_button_background">#FF1D212B</color>
+    <color name="bootstrap_overlay_icon_button_stroke">#FF2B303D</color>
     <color name="bootstrap_update_badge_background">#DC2626</color>
-    <color name="tavern_webview_background">#FFF7F7F7</color>
+    <color name="tavern_webview_background">#FF0F1115</color>
     <color name="floating_logs_panel_background">#F8FAFC</color>
     <color name="floating_logs_panel_stroke">#D1D5DB</color>
     <color name="floating_logs_panel_title">#111827</color>

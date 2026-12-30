@@ -38,8 +38,11 @@ class BootstrapOverlayRendererFailureDiagnosisTest {
                 retryLabel = { "retry" },
                 progressLabel = { "$it%" },
                 progressIndeterminate = { "indeterminate" },
-                startupElapsed = { "elapsed $it" },
-                tavernLogTail = { "tail $it" }
+                statusPreparing = { "preparing" },
+                statusUnpacking = { "unpacking" },
+                statusStarting = { "starting" },
+                statusFailed = { "failed" },
+
             ),
             syncSettingsEntryState = {},
             showBrowser = {},
@@ -72,6 +75,6 @@ class BootstrapOverlayRendererFailureDiagnosisTest {
             )
         )
 
-        verify(statusView).text = "启动失败\nHTTP not ready\n失败阶段：等待 HTTP 服务就绪\n可能原因：SillyTavern IP 白名单拦截了当前访问来源。\n解决方案：\n1. 在 config.yaml 的 whitelist 中保留 127.0.0.1 和 ::1。\n最近日志（sillydroid-server.log）：\nBlocked connection from 192.168.1.23"
+        verify(statusView).text = "failed\n失败阶段：等待 HTTP 服务就绪\n可能原因：SillyTavern IP 白名单拦截了当前访问来源。\n解决方案：\n1. 在 config.yaml 的 whitelist 中保留 127.0.0.1 和 ::1。\n最近日志（sillydroid-server.log）：\nBlocked connection from 192.168.1.23"
     }
 }
