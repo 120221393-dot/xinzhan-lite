@@ -774,6 +774,9 @@ function bindGenerationStatusEvents() {
     const onToken = () => {
         setStatus('streaming');
     };
+    const onToolCalls = () => {
+        setStatus('tool');
+    };
     const onEnded = () => {
         setStatus('idle');
     };
@@ -790,6 +793,9 @@ function bindGenerationStatusEvents() {
         }
         if (event_types.GENERATION_STOPPED) {
             eventSource.on(event_types.GENERATION_STOPPED, onEnded);
+        }
+        if (event_types.TOOL_CALLS_PERFORMED) {
+            eventSource.on(event_types.TOOL_CALLS_PERFORMED, onToolCalls);
         }
         if (event_types.MESSAGE_RECEIVED) {
             eventSource.on(event_types.MESSAGE_RECEIVED, onEnded);

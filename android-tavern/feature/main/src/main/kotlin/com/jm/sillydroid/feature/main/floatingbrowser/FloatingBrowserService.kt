@@ -7,7 +7,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
@@ -145,6 +149,8 @@ class FloatingBrowserService : Service() {
     private val keyguardManager by lazy { getSystemService(KeyguardManager::class.java) }
     private var overlayRoot: FrameLayout? = null
     private var overlayStatusView: TextView? = null
+    private var overlayRingView: StatusRingView? = null
+    private var generationWakeLock: PowerManager.WakeLock? = null
     private var overlayStatusText: String = ""
     private var overlayLayoutParams: WindowManager.LayoutParams? = null
     private var dockAnimator: ValueAnimator? = null
@@ -256,12 +262,37 @@ class FloatingBrowserService : Service() {
 
     /** 把页面生成状态映射成球内短文案；未知/空值隐藏文字。 */
     private fun applyStatus(status: String) {
-        overlayStatusText = when (status.trim().lowercase()) {
+        val normalized = status.trim().lowercase()
+        overlayStatusText = when (normalized) {
             "thinking" -> getString(R.string.floating_browser_status_thinking)
             "streaming" -> getString(R.string.floating_browser_status_streaming)
+            "tool" -> getString(R.string.floating_browser_status_tool)
             else -> ""
         }
         applyOverlayStatusText()
+        // 生成中显示旋转加载圈；息屏时持 WakeLock 防 CPU 休眠卡住流式输出
+        val busy = overlayStatusText.isNotBlank()
+        overlayRingView?.setSpinning(busy)
+        updateGenerationWakeLock(busy)
+    }
+
+    private fun updateGenerationWakeLock(busy: Boolean) {
+        runCatching {
+            if (busy) {
+                val lock = generationWakeLock ?: run {
+                    val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+                    powerManager.newWakeLock(
+                        PowerManager.PARTIAL_WAKE_LOCK,
+                        "xinzhan-lite:generation"
+                    ).apply { setReferenceCounted(false) }
+                        .also { generationWakeLock = it }
+                }
+                // 带超时上限，防异常情况下长期持锁耗电
+                lock.acquire(10 * 60 * 1000L)
+            } else {
+                generationWakeLock?.takeIf { it.isHeld }?.release()
+            }
+        }
     }
 
     private fun applyOverlayStatusText() {
@@ -290,6 +321,8 @@ class FloatingBrowserService : Service() {
         overlayRoot = null
         overlayLayoutParams = null
         overlayStatusView = null
+        overlayRingView?.setSpinning(false)
+        overlayRingView = null
     }
 
     /** 构建只显示真实浏览器裁剪画面、但不允许页面直接接收触摸的悬浮球。 */
@@ -333,6 +366,14 @@ class FloatingBrowserService : Service() {
         }
         root.addView(statusView)
         overlayStatusView = statusView
+        val ringView = StatusRingView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(size, size)
+            isClickable = false
+            isFocusable = false
+            visibility = View.GONE
+        }
+        root.addView(ringView)
+        overlayRingView = ringView
         return root
     }
 
@@ -578,5 +619,64 @@ class FloatingBrowserService : Service() {
         }
         runCatching { unregisterReceiver(screenStateReceiver) }
         receiverRegistered = false
+    }
+}
+
+
+/**
+ * 悬浮球外圈加载环：淡色整圈轨道 + 橙色亮弧旋转（借鉴 OpenMinis 的画法，
+ * 环画在球外侧保证对比度）。生成中显示，空闲隐藏。
+ */
+internal class StatusRingView(context: Context) : View(context) {
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.argb(70, 255, 255, 255)
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.rgb(255, 138, 61)
+        strokeCap = Paint.Cap.ROUND
+    }
+    private var animator: ValueAnimator? = null
+    private var startAngle = -90f
+
+    fun setSpinning(spinning: Boolean) {
+        if (spinning) {
+            visibility = VISIBLE
+            if (animator?.isRunning != true) {
+                animator = ValueAnimator.ofFloat(0f, 360f).apply {
+                    duration = 1100L
+                    repeatCount = ValueAnimator.INFINITE
+                    interpolator = android.view.animation.LinearInterpolator()
+                    addUpdateListener {
+                        startAngle = -90f + (it.animatedValue as Float)
+                        invalidate()
+                    }
+                    start()
+                }
+            }
+        } else {
+            animator?.cancel()
+            animator = null
+            visibility = GONE
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        animator?.cancel()
+        animator = null
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val stroke = width * 0.055f
+        trackPaint.strokeWidth = stroke
+        arcPaint.strokeWidth = stroke
+        val inset = stroke / 2f + 1f
+        val rect = RectF(inset, inset, width - inset, height - inset)
+        canvas.drawArc(rect, 0f, 360f, false, trackPaint)
+        canvas.drawArc(rect, startAngle, 105f, false, arcPaint)
     }
 }
