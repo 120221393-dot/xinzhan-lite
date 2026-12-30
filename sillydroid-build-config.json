@@ -1,6 +1,6 @@
 {
   "build": {
-    "tavernVersion": "cc27013",
+    "tavernVersion": "a2fc1cd",
     "buildType": "debug",
     "termuxPackages": [
       "git",
