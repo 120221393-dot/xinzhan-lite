@@ -1,6 +1,6 @@
 {
   "build": {
-    "tavernVersion": "plignins-1",
+    "tavernVersion": "48931f6",
     "buildType": "debug",
     "termuxPackages": [
       "git",

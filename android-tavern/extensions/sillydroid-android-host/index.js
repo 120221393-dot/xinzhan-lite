@@ -4372,7 +4372,8 @@ async function init() {
     observeAndroidMultipleSelect2();
     observeWorldBookEntryEdit();
     scheduleOrganizeOpenAiPresetPanel();
-    initLiteShell();
+    // Lite 界面已改为酒馆前端第一方实现（public/scripts/xinzhan-lite.js），
+    // 宿主扩展不再盖外壳，避免两套界面叠加透底。旧外壳代码保留但不启动。
     await ensureSettingsPanel();
 }
 

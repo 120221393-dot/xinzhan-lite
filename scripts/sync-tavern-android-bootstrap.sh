@@ -159,7 +159,13 @@ source_root="$resolved_working_root/source"
 payload_root="$resolved_working_root/payload"
 archive_name="sillytavern-${SILLYDROID_TAVERN_TAG}.tar.gz"
 source_archive_path="$downloads_root/$archive_name"
-source_archive_url="https://github.com/120221393-dot/SillyTavern/archive/refs/tags/${SILLYDROID_TAVERN_TAG}.tar.gz"
+# Lite 专用前端按提交 SHA 钉版本（连接器无法建 tag），SHA 走 archive/<sha>，
+# 普通版本走 archive/refs/tags/<tag>。每轮迭代换 SHA，避开 server-source 缓存。
+if [[ "${SILLYDROID_TAVERN_TAG}" =~ ^[0-9a-f]{7,40}$ ]]; then
+    source_archive_url="https://github.com/120221393-dot/SillyTavern/archive/${SILLYDROID_TAVERN_TAG}.tar.gz"
+else
+    source_archive_url="https://github.com/120221393-dot/SillyTavern/archive/refs/tags/${SILLYDROID_TAVERN_TAG}.tar.gz"
+fi
 
 mkdir -p "$downloads_root" "$resolved_target_root"
 sillydroid_download_file_if_missing "$source_archive_url" "$source_archive_path"
