@@ -778,7 +778,7 @@ function bindGenerationStatusEvents() {
         setStatus('tool');
     };
     const onEnded = () => {
-        setStatus('idle');
+        setStatus('done');
     };
 
     try {

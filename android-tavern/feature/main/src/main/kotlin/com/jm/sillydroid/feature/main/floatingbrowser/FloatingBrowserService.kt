@@ -263,17 +263,34 @@ class FloatingBrowserService : Service() {
     /** 把页面生成状态映射成球内短文案；未知/空值隐藏文字。 */
     private fun applyStatus(status: String) {
         val normalized = status.trim().lowercase()
+        mainHandler.removeCallbacks(doneStatusReset)
         overlayStatusText = when (normalized) {
             "thinking" -> getString(R.string.floating_browser_status_thinking)
             "streaming" -> getString(R.string.floating_browser_status_streaming)
             "tool" -> getString(R.string.floating_browser_status_tool)
+            "done" -> getString(R.string.floating_browser_status_done)
             else -> ""
         }
         applyOverlayStatusText()
-        // 生成中显示旋转加载圈；息屏时持 WakeLock 防 CPU 休眠卡住流式输出
-        val busy = overlayStatusText.isNotBlank()
-        overlayRingView?.setSpinning(busy)
+        val busy = normalized in setOf("thinking", "streaming", "tool")
+        // 思考橙圈、输出青圈、工具紫圈旋转；完成绿圈静止显示约3秒后回待机
+        when (normalized) {
+            "thinking" -> overlayRingView?.setStatusRing(Color.rgb(255, 138, 61), spinning = true)
+            "streaming" -> overlayRingView?.setStatusRing(Color.rgb(77, 227, 224), spinning = true)
+            "tool" -> overlayRingView?.setStatusRing(Color.rgb(167, 139, 250), spinning = true)
+            "done" -> {
+                overlayRingView?.setStatusRing(Color.rgb(74, 222, 128), spinning = false)
+                mainHandler.postDelayed(doneStatusReset, 3000L)
+            }
+            else -> overlayRingView?.setStatusRing(Color.TRANSPARENT, spinning = false)
+        }
         updateGenerationWakeLock(busy)
+    }
+
+    private val doneStatusReset = Runnable {
+        overlayStatusText = ""
+        applyOverlayStatusText()
+        overlayRingView?.setStatusRing(Color.TRANSPARENT, spinning = false)
     }
 
     private fun updateGenerationWakeLock(busy: Boolean) {
@@ -345,8 +362,7 @@ class FloatingBrowserService : Service() {
         val touchShield = ImageView(this).apply {
             layoutParams = FrameLayout.LayoutParams(size, size)
             setBackgroundResource(R.drawable.bg_floating_browser_touch_shield)
-            setImageResource(R.drawable.ic_bootstrap_settings)
-            imageTintList = ContextCompat.getColorStateList(this@FloatingBrowserService, R.color.floating_browser_icon)
+            setImageResource(R.drawable.xz_mascot_vector)
             val padding = resources.getDimensionPixelSize(R.dimen.sillydroid_floating_browser_icon_padding)
             setPadding(padding, padding, padding, padding)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
@@ -641,6 +657,23 @@ internal class StatusRingView(context: Context) : View(context) {
     private var animator: ValueAnimator? = null
     private var startAngle = -90f
 
+    fun setStatusRing(color: Int, spinning: Boolean) {
+        arcPaint.color = color
+        if (color == Color.TRANSPARENT) {
+            setSpinning(false)
+            return
+        }
+        visibility = VISIBLE
+        if (spinning) {
+            setSpinning(true)
+        } else {
+            animator?.cancel()
+            animator = null
+            startAngle = -90f
+            invalidate()
+        }
+    }
+
     fun setSpinning(spinning: Boolean) {
         if (spinning) {
             visibility = VISIBLE
@@ -677,6 +710,6 @@ internal class StatusRingView(context: Context) : View(context) {
         val inset = stroke / 2f + 1f
         val rect = RectF(inset, inset, width - inset, height - inset)
         canvas.drawArc(rect, 0f, 360f, false, trackPaint)
-        canvas.drawArc(rect, startAngle, 105f, false, arcPaint)
+        canvas.drawArc(rect, startAngle, if (animator?.isRunning == true) 105f else 360f, false, arcPaint)
     }
 }
