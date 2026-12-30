@@ -45,6 +45,8 @@ const defaultSettings = {
     unifyAndroidMultipleSelect: false,
     // Lite 外壳 UI（Tavo 风格首页/底部导航/更多页）默认开启；关掉即经典界面。
     liteShellEnabled: true,
+    // 侧边导航栏默认展开、对齐左下角；箭头折叠按钮固定一个位置，只翻方向。
+    liteShellNavCollapsed: false,
     theme: 'default',
     themeMode: 'auto',
     themePerformanceMode: 'auto',
@@ -134,6 +136,7 @@ function getExtensionSettings() {
     settings.compactChatLayout = settings.compactChatLayout === true;
     settings.unifyAndroidMultipleSelect = settings.unifyAndroidMultipleSelect === true;
     settings.liteShellEnabled = settings.liteShellEnabled !== false;
+    settings.liteShellNavCollapsed = settings.liteShellNavCollapsed === true;
     return settings;
 }
 
@@ -3137,6 +3140,8 @@ const liteShellDrawerTargets = {
 };
 let liteShellPage = 'home';
 let liteShellSearchText = '';
+let liteShellCharacterSearchText = '';
+let liteShellSelectedCharacterIndex = null;
 let liteShellEventsBound = false;
 
 function isLiteShellNarrowScreen() {
@@ -3408,11 +3413,346 @@ function renderLiteShellHomeList() {
     }
 }
 
+// ── Lite UI v2：自己的角色页 / 连接页 ──
+// 酒馆只做引擎：角色数据、API 配置都读写酒馆原有控件与上下文，
+// 插件注入的设置块、菜单与按钮仍是原 DOM，只是被新界面承载，不丢功能。
+function liteShellSetControlValue(id, value) {
+    const control = document.getElementById(id);
+    if (!(control instanceof HTMLElement) || !('value' in control)) return false;
+    control.value = value;
+    control.dispatchEvent(new Event('input', { bubbles: true }));
+    control.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+}
+
+function liteShellControlValue(id) {
+    const control = document.getElementById(id);
+    return control instanceof HTMLElement && 'value' in control ? String(control.value || '') : '';
+}
+
+function buildLiteShellCharactersPage() {
+    const page = liteShellEl('section', 'sillydroid-lite-shell-page sillydroid-lite-shell-page-characters');
+    page.dataset.page = 'characters';
+    page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '角色'));
+    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '点角色看详情，开始聊天或编辑角色卡。'));
+
+    const searchWrap = liteShellEl('div', 'sillydroid-lite-shell-search');
+    searchWrap.appendChild(liteShellEl('i', 'fa-solid fa-magnifying-glass'));
+    const searchInput = document.createElement('input');
+    searchInput.type = 'search';
+    searchInput.placeholder = '搜索角色或群聊';
+    searchInput.addEventListener('input', () => {
+        liteShellCharacterSearchText = searchInput.value;
+        renderLiteShellCharacters();
+    });
+    searchWrap.appendChild(searchInput);
+    page.appendChild(searchWrap);
+
+    const actions = liteShellEl('div', 'sillydroid-lite-shell-action-row');
+    const importButton = liteShellEl('button', 'sillydroid-lite-shell-primary-btn', '导入 / 创建角色');
+    importButton.type = 'button';
+    importButton.addEventListener('click', () => openTavernDrawer(liteShellDrawerTargets.characters));
+    actions.appendChild(importButton);
+    const worldButton = liteShellEl('button', 'sillydroid-lite-shell-secondary-btn', '世界书');
+    worldButton.type = 'button';
+    worldButton.addEventListener('click', () => openTavernDrawer(liteShellDrawerTargets.world));
+    actions.appendChild(worldButton);
+    page.appendChild(actions);
+
+    const detail = liteShellEl('div', 'sillydroid-lite-shell-character-detail is-hidden');
+    detail.id = 'sillydroid-lite-shell-character-detail';
+    page.appendChild(detail);
+
+    const grid = liteShellEl('div', 'sillydroid-lite-shell-character-grid');
+    grid.id = 'sillydroid-lite-shell-character-grid';
+    page.appendChild(grid);
+    return page;
+}
+
+function hideLiteShellCharacterDetail() {
+    liteShellSelectedCharacterIndex = null;
+    const detail = document.getElementById('sillydroid-lite-shell-character-detail');
+    const grid = document.getElementById('sillydroid-lite-shell-character-grid');
+    if (detail instanceof HTMLElement) detail.classList.add('is-hidden');
+    if (grid instanceof HTMLElement) grid.classList.remove('is-hidden');
+}
+
+function showLiteShellCharacterDetail(index) {
+    const context = getTavernContext();
+    const character = Array.isArray(context?.characters) ? context.characters[index] : null;
+    const detail = document.getElementById('sillydroid-lite-shell-character-detail');
+    const grid = document.getElementById('sillydroid-lite-shell-character-grid');
+    if (!character || !(detail instanceof HTMLElement)) return;
+    liteShellSelectedCharacterIndex = index;
+    detail.replaceChildren();
+
+    const back = liteShellEl('button', 'sillydroid-lite-shell-text-btn', '‹ 返回角色列表');
+    back.type = 'button';
+    back.addEventListener('click', hideLiteShellCharacterDetail);
+    detail.appendChild(back);
+
+    const hero = liteShellEl('div', 'sillydroid-lite-shell-character-hero');
+    const avatarWrap = liteShellEl('span', 'sillydroid-lite-shell-character-hero-avatar');
+    avatarWrap.appendChild(liteShellEl('span', 'sillydroid-lite-shell-avatar-letter',
+        String(character.name || '?').trim().charAt(0) || '?'));
+    if (character.avatar && character.avatar !== 'none') {
+        avatarWrap.appendChild(liteShellAvatarImage(context, character.avatar));
+    }
+    hero.appendChild(avatarWrap);
+    const heroMain = liteShellEl('span', 'sillydroid-lite-shell-character-hero-main');
+    heroMain.appendChild(liteShellEl('span', 'sillydroid-lite-shell-character-hero-name', character.name || '未命名角色'));
+    const tags = Array.isArray(character.data?.tags) ? character.data.tags.filter(Boolean) : [];
+    heroMain.appendChild(liteShellEl('span', 'sillydroid-lite-shell-character-hero-tags',
+        tags.length > 0 ? tags.join(' · ') : '角色卡'));
+    hero.appendChild(heroMain);
+    detail.appendChild(hero);
+
+    const clean = value => String(value || '').replace(/\{\{[^}]*\}\}/g, '').trim();
+    const description = clean(character.description || character.data?.description || character.data?.creator_notes);
+    const firstMes = clean(character.first_mes || character.data?.first_mes);
+    if (description) {
+        detail.appendChild(liteShellEl('h2', 'sillydroid-lite-shell-group-title', '角色介绍'));
+        detail.appendChild(liteShellEl('p', 'sillydroid-lite-shell-character-text', description));
+    }
+    if (firstMes) {
+        detail.appendChild(liteShellEl('h2', 'sillydroid-lite-shell-group-title', '开场白'));
+        detail.appendChild(liteShellEl('p', 'sillydroid-lite-shell-character-text', firstMes));
+    }
+
+    const actions = liteShellEl('div', 'sillydroid-lite-shell-action-row');
+    const start = liteShellEl('button', 'sillydroid-lite-shell-primary-btn', '开始聊天');
+    start.type = 'button';
+    start.addEventListener('click', () => {
+        hideLiteShell();
+        const ctx = getTavernContext();
+        if (ctx?.selectCharacterById) void ctx.selectCharacterById(index);
+    });
+    actions.appendChild(start);
+    const edit = liteShellEl('button', 'sillydroid-lite-shell-secondary-btn', '编辑角色卡');
+    edit.type = 'button';
+    edit.addEventListener('click', () => {
+        if (!openTavernDrawer(liteShellDrawerTargets.characters)) return;
+        window.setTimeout(() => {
+            const card = document.getElementById(`CharID${index}`);
+            if (card instanceof HTMLElement) card.click();
+        }, 350);
+    });
+    actions.appendChild(edit);
+    detail.appendChild(actions);
+
+    detail.classList.remove('is-hidden');
+    if (grid instanceof HTMLElement) grid.classList.add('is-hidden');
+    detail.scrollIntoView({ block: 'start' });
+}
+
+function renderLiteShellCharacters() {
+    const grid = document.getElementById('sillydroid-lite-shell-character-grid');
+    if (!(grid instanceof HTMLElement)) return;
+    if (liteShellSelectedCharacterIndex === null) {
+        hideLiteShellCharacterDetail();
+    }
+    const context = getTavernContext();
+    const characters = Array.isArray(context?.characters) ? context.characters : [];
+    const groups = Array.isArray(context?.groups) ? context.groups : [];
+    const keyword = liteShellCharacterSearchText.trim().toLowerCase();
+    const entries = [
+        ...characters.map((character, index) => ({ kind: 'character', character, index, name: character?.name })),
+        ...groups.map(group => ({ kind: 'group', group, name: group?.name })),
+    ].filter(entry => typeof entry.name === 'string'
+        && (!keyword || entry.name.toLowerCase().includes(keyword)));
+
+    grid.replaceChildren();
+    if (entries.length === 0) {
+        const empty = liteShellEl('div', 'sillydroid-lite-shell-empty');
+        empty.appendChild(liteShellEl('div', 'sillydroid-lite-shell-empty-title', '还没有角色'));
+        empty.appendChild(liteShellEl('div', 'sillydroid-lite-shell-empty-text', '点上方「导入 / 创建角色」添加第一个角色。'));
+        grid.appendChild(empty);
+        return;
+    }
+    for (const entry of entries) {
+        const card = liteShellEl('button', 'sillydroid-lite-shell-character-card');
+        card.type = 'button';
+        if (entry.kind === 'group') {
+            card.appendChild(liteShellGroupAvatar(entry.group, context, characters));
+        } else {
+            const avatarWrap = liteShellEl('span', 'sillydroid-lite-shell-character-card-avatar');
+            avatarWrap.appendChild(liteShellEl('span', 'sillydroid-lite-shell-avatar-letter',
+                entry.name.trim().charAt(0) || '?'));
+            if (entry.character.avatar && entry.character.avatar !== 'none') {
+                avatarWrap.appendChild(liteShellAvatarImage(context, entry.character.avatar));
+            }
+            card.appendChild(avatarWrap);
+        }
+        card.appendChild(liteShellEl('span', 'sillydroid-lite-shell-character-card-name', entry.name));
+        card.appendChild(liteShellEl('span', 'sillydroid-lite-shell-character-card-hint',
+            entry.kind === 'group' ? '群聊 · 点开进入' : '点开看详情'));
+        card.addEventListener('click', () => {
+            if (entry.kind === 'group') {
+                void openLiteShellGroup(entry.group);
+            } else {
+                showLiteShellCharacterDetail(entry.index);
+            }
+        });
+        grid.appendChild(card);
+    }
+}
+
+function buildLiteShellApiPage() {
+    const page = liteShellEl('section', 'sillydroid-lite-shell-page sillydroid-lite-shell-page-api');
+    page.dataset.page = 'api';
+    page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '连接'));
+    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle',
+        '填接口地址和密钥就能聊。默认走聊天补全 · 自定义（兼容 OpenAI）。'));
+
+    const statusCard = liteShellEl('div', 'sillydroid-lite-shell-card sillydroid-lite-shell-api-status-card');
+    const statusText = liteShellEl('div', 'sillydroid-lite-shell-api-status', '尚未连接');
+    statusText.id = 'sillydroid-lite-shell-api-status';
+    statusCard.appendChild(statusText);
+    const modeText = liteShellEl('div', 'sillydroid-lite-shell-row-hint', '');
+    modeText.id = 'sillydroid-lite-shell-api-mode';
+    statusCard.appendChild(modeText);
+    page.appendChild(statusCard);
+
+    const form = liteShellEl('div', 'sillydroid-lite-shell-card sillydroid-lite-shell-form-card');
+    const field = (label, hint, input) => {
+        const wrap = liteShellEl('label', 'sillydroid-lite-shell-field');
+        wrap.appendChild(liteShellEl('span', 'sillydroid-lite-shell-field-label', label));
+        wrap.appendChild(input);
+        if (hint) wrap.appendChild(liteShellEl('small', 'sillydroid-lite-shell-row-hint', hint));
+        return wrap;
+    };
+    const urlInput = document.createElement('input');
+    urlInput.id = 'sillydroid-lite-shell-api-url';
+    urlInput.className = 'sillydroid-lite-shell-input';
+    urlInput.type = 'url';
+    urlInput.autocomplete = 'off';
+    urlInput.placeholder = '例如：https://api.example.com/v1';
+    form.appendChild(field('接口地址', '中转或官方接口的 Base URL，一般以 /v1 结尾。', urlInput));
+
+    const keyInput = document.createElement('input');
+    keyInput.id = 'sillydroid-lite-shell-api-key';
+    keyInput.className = 'sillydroid-lite-shell-input';
+    keyInput.type = 'password';
+    keyInput.autocomplete = 'off';
+    keyInput.placeholder = '已保存的密钥留空不改；填写则替换';
+    form.appendChild(field('密钥（API Key）', '只写入酒馆原有的密钥保存位置，不显示已保存的密钥。', keyInput));
+
+    const modelInput = document.createElement('input');
+    modelInput.id = 'sillydroid-lite-shell-api-model';
+    modelInput.className = 'sillydroid-lite-shell-input';
+    modelInput.autocomplete = 'off';
+    modelInput.placeholder = '例如：gpt-4o-mini';
+    modelInput.setAttribute('list', 'sillydroid-lite-shell-api-models');
+    const modelList = document.createElement('datalist');
+    modelList.id = 'sillydroid-lite-shell-api-models';
+    form.appendChild(field('模型', '连接成功后可从下拉列表选，也可以直接手填模型名。', modelInput));
+    form.appendChild(modelList);
+    page.appendChild(form);
+
+    const connect = liteShellEl('button', 'sillydroid-lite-shell-primary-btn sillydroid-lite-shell-connect-btn', '保存并连接');
+    connect.type = 'button';
+    connect.addEventListener('click', connectLiteShellApi);
+    page.appendChild(connect);
+
+    page.appendChild(liteShellEl('h2', 'sillydroid-lite-shell-group-title', '更多连接方式'));
+    const moreCard = liteShellEl('div', 'sillydroid-lite-shell-card');
+    const rows = [
+        ['fa-list', '全部来源与高级设置', 'OpenAI、Claude、DeepSeek、文本补全等全部选项', () => openTavernDrawer(liteShellDrawerTargets.api)],
+        ['fa-sliders', '模型设置（预设）', '温度、上下文长度、提示词', () => openTavernDrawer(liteShellDrawerTargets.preset)],
+        ['fa-key', '密钥管理', '查看和管理已保存的密钥', () => openTavernDrawer(liteShellDrawerTargets.api)],
+    ];
+    for (const [icon, label, desc, action] of rows) {
+        const row = liteShellEl('button', 'sillydroid-lite-shell-row');
+        row.type = 'button';
+        row.appendChild(liteShellEl('i', `fa-solid ${icon} sillydroid-lite-shell-row-icon`));
+        const labelWrap = liteShellEl('span', 'sillydroid-lite-shell-row-label');
+        labelWrap.appendChild(liteShellEl('span', '', label));
+        labelWrap.appendChild(liteShellEl('small', 'sillydroid-lite-shell-row-hint', desc));
+        row.appendChild(labelWrap);
+        row.appendChild(liteShellEl('i', 'fa-solid fa-chevron-right sillydroid-lite-shell-row-arrow'));
+        row.addEventListener('click', action);
+        moreCard.appendChild(row);
+    }
+    page.appendChild(moreCard);
+    return page;
+}
+
+function refreshLiteShellApiPage() {
+    const statusEl = document.getElementById('sillydroid-lite-shell-api-status');
+    const modeEl = document.getElementById('sillydroid-lite-shell-api-mode');
+    const urlInput = document.getElementById('sillydroid-lite-shell-api-url');
+    const modelInput = document.getElementById('sillydroid-lite-shell-api-model');
+    const modelList = document.getElementById('sillydroid-lite-shell-api-models');
+    if (!(statusEl instanceof HTMLElement)) return;
+    const mainApi = liteShellControlValue('main_api');
+    const source = liteShellControlValue('chat_completion_source');
+    const modeNames = {
+        openai: `聊天补全 · ${source === 'custom' ? '自定义（兼容 OpenAI）' : source || '未选来源'}`,
+        textgenerationwebui: '文本补全',
+        koboldhorde: 'AI Horde',
+        kobold: 'KoboldAI Classic',
+        novel: 'NovelAI',
+    };
+    if (modeEl instanceof HTMLElement) {
+        modeEl.textContent = `当前模式：${modeNames[mainApi] || mainApi || '未设置'}`;
+    }
+    const onlineText = document.querySelector('#rm_api_block .online_status_text')?.textContent?.trim();
+    statusEl.textContent = onlineText || '尚未连接';
+    if (urlInput instanceof HTMLInputElement && document.activeElement !== urlInput) {
+        urlInput.value = liteShellControlValue('custom_api_url_text');
+    }
+    if (modelInput instanceof HTMLInputElement && document.activeElement !== modelInput) {
+        modelInput.value = liteShellControlValue('custom_model_id') || liteShellControlValue('model_custom_select');
+    }
+    if (modelList instanceof HTMLElement) {
+        const select = document.getElementById('model_custom_select');
+        modelList.replaceChildren();
+        if (select instanceof HTMLSelectElement) {
+            for (const option of select.options) {
+                if (!option.value) continue;
+                const item = document.createElement('option');
+                item.value = option.value;
+                modelList.appendChild(item);
+            }
+        }
+    }
+}
+
+function connectLiteShellApi() {
+    const url = document.getElementById('sillydroid-lite-shell-api-url')?.value?.trim() || '';
+    const key = document.getElementById('sillydroid-lite-shell-api-key')?.value?.trim() || '';
+    const model = document.getElementById('sillydroid-lite-shell-api-model')?.value?.trim() || '';
+    const statusEl = document.getElementById('sillydroid-lite-shell-api-status');
+    if (statusEl instanceof HTMLElement) statusEl.textContent = '正在连接…';
+    // 写回酒馆原有控件并触发其原有事件，连接逻辑、密钥保存、模型拉取全走酒馆本体。
+    liteShellSetControlValue('main_api', 'openai');
+    liteShellSetControlValue('chat_completion_source', 'custom');
+    if (url) liteShellSetControlValue('custom_api_url_text', url);
+    if (key) liteShellSetControlValue('api_key_custom', key);
+    if (model) {
+        liteShellSetControlValue('custom_model_id', model);
+        const select = document.getElementById('model_custom_select');
+        if (select instanceof HTMLSelectElement
+            && [...select.options].some(option => option.value === model)) {
+            liteShellSetControlValue('model_custom_select', model);
+        }
+    }
+    const keyInput = document.getElementById('sillydroid-lite-shell-api-key');
+    if (keyInput instanceof HTMLInputElement) keyInput.value = '';
+    window.setTimeout(() => {
+        const connectButton = document.getElementById('api_button_openai');
+        if (connectButton instanceof HTMLElement) connectButton.click();
+        window.setTimeout(refreshLiteShellApiPage, 1800);
+        window.setTimeout(refreshLiteShellApiPage, 4500);
+    }, 150);
+}
+
 function buildLiteShellMorePage() {
     // 功能总目录：新手按大白话名字找功能，搜索框按名称/说明/别名（含英文原名）过滤。
     const page = liteShellEl('section', 'sillydroid-lite-shell-page sillydroid-lite-shell-page-more');
     page.dataset.page = 'more';
-    page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '功能目录'));
+    page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '功能'));
+    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '酒馆的全部功能都在这里，搜名字就能找到。插件功能一个不少。'));
 
     const searchWrap = liteShellEl('div', 'sillydroid-lite-shell-search');
     searchWrap.appendChild(liteShellEl('i', 'fa-solid fa-magnifying-glass'));
@@ -3424,9 +3764,9 @@ function buildLiteShellMorePage() {
 
     const groups = [
         ['常用', [
-            ['fa-plug', 'API 连接', '填密钥和接口地址，选模型来源', 'api key 密钥 接口 地址 自定义 openai custom 连接 模型来源 中转', () => openTavernDrawer(liteShellDrawerTargets.api)],
+            ['fa-plug', 'API 连接', '填密钥和接口地址，选模型来源', 'api key 密钥 接口 地址 自定义 openai custom 连接 模型来源 中转', () => showLiteShell('api')],
             ['fa-sliders', '模型设置（预设）', '温度、上下文长度、提示词', '预设 preset 温度 上下文 提示词 采样 top p 种子 流式', () => openTavernDrawer(liteShellDrawerTargets.preset)],
-            ['fa-address-card', '角色卡', '导入、创建和管理角色', '角色 角色卡 character 导入 创建 人设', () => openTavernDrawer(liteShellDrawerTargets.characters)],
+            ['fa-address-card', '角色卡', '导入、创建和管理角色', '角色 角色卡 character 导入 创建 人设', () => showLiteShell('characters')],
             ['fa-book-atlas', '世界书', '设定集与触发词', '世界书 lorebook world info 设定 触发词 条目', () => openTavernDrawer(liteShellDrawerTargets.world)],
         ]],
         ['扩展与插件', [
@@ -3518,7 +3858,8 @@ function buildLiteShell() {
 
     const homePage = liteShellEl('section', 'sillydroid-lite-shell-page sillydroid-lite-shell-page-home');
     homePage.dataset.page = 'home';
-    homePage.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '心栈 Lite'));
+    homePage.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '聊天'));
+    homePage.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '心栈 Lite · 点一个角色继续聊'));
     const searchWrap = liteShellEl('div', 'sillydroid-lite-shell-search');
     searchWrap.appendChild(liteShellEl('i', 'fa-solid fa-magnifying-glass'));
     const searchInput = document.createElement('input');
@@ -3534,14 +3875,16 @@ function buildLiteShell() {
     list.id = 'sillydroid-lite-shell-chat-list';
     homePage.appendChild(list);
     root.appendChild(homePage);
+    root.appendChild(buildLiteShellCharactersPage());
+    root.appendChild(buildLiteShellApiPage());
     root.appendChild(buildLiteShellMorePage());
 
     const nav = liteShellEl('nav', 'sillydroid-lite-shell-nav');
     const navItems = [
-        ['home', 'fa-house', '首页', () => showLiteShell('home')],
-        ['api', 'fa-plug', 'API连接', () => openTavernDrawer(liteShellDrawerTargets.api)],
-        ['characters', 'fa-address-card', '角色', () => openTavernDrawer(liteShellDrawerTargets.characters)],
-        ['more', 'fa-ellipsis', '更多', () => showLiteShell('more')],
+        ['home', 'fa-comments', '聊天', () => showLiteShell('home')],
+        ['characters', 'fa-address-card', '角色', () => showLiteShell('characters')],
+        ['api', 'fa-plug', '连接', () => showLiteShell('api')],
+        ['more', 'fa-layer-group', '功能', () => showLiteShell('more')],
     ];
     for (const [key, icon, label, action] of navItems) {
         const button = liteShellEl('button', 'sillydroid-lite-shell-nav-item');
@@ -3553,6 +3896,19 @@ function buildLiteShell() {
         nav.appendChild(button);
     }
     root.appendChild(nav);
+
+    // 箭头折叠按钮固定一个位置（导航栏对齐左下角，箭头在导航栏右下边缘）：
+    // 展开时向左、折叠时向右，位置不变，点它切换。
+    const navToggle = liteShellEl('button', 'sillydroid-lite-shell-nav-toggle');
+    navToggle.type = 'button';
+    navToggle.appendChild(liteShellEl('i', 'fa-solid fa-chevron-left'));
+    navToggle.addEventListener('click', () => {
+        setLiteShellNavCollapsed(getExtensionSettings().liteShellNavCollapsed !== true);
+    });
+    root.appendChild(navToggle);
+    const navCollapsed = getExtensionSettings().liteShellNavCollapsed === true;
+    root.classList.toggle('is-nav-collapsed', navCollapsed);
+    syncLiteShellNavToggle(navCollapsed);
     document.body.appendChild(root);
 
     const backButton = liteShellEl('button', 'sillydroid-lite-shell-float sillydroid-lite-shell-float-back is-hidden');
@@ -3609,6 +3965,10 @@ function showLiteShell(page = 'home') {
     });
     if (page === 'home') {
         renderLiteShellHomeList();
+    } else if (page === 'characters') {
+        renderLiteShellCharacters();
+    } else if (page === 'api') {
+        refreshLiteShellApiPage();
     }
     syncLiteShellFloats();
 }
@@ -3619,6 +3979,30 @@ function hideLiteShell() {
         root.classList.add('is-hidden');
     }
     syncLiteShellFloats();
+}
+
+// 箭头按钮位置固定，只翻方向：展开时向左（点它折叠），折叠时向右（点它弹出）。
+function syncLiteShellNavToggle(collapsed) {
+    const toggle = document.querySelector('.sillydroid-lite-shell-nav-toggle');
+    if (!(toggle instanceof HTMLElement)) return;
+    const label = collapsed ? '展开导航栏' : '折叠导航栏';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    const icon = toggle.querySelector('i');
+    if (icon instanceof HTMLElement) {
+        icon.className = `fa-solid ${collapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`;
+    }
+}
+
+// 侧边导航栏折叠状态：导航栏对齐左下角，折叠后内容占满宽度；状态记住。
+function setLiteShellNavCollapsed(collapsed) {
+    const normalized = collapsed === true;
+    saveExtensionSetting('liteShellNavCollapsed', normalized);
+    const root = document.getElementById(liteShellRootId);
+    if (root instanceof HTMLElement) {
+        root.classList.toggle('is-nav-collapsed', normalized);
+    }
+    syncLiteShellNavToggle(normalized);
 }
 
 function syncLiteShellVisibility(enabled) {
@@ -3786,7 +4170,7 @@ function closeOpenTavernDrawers() {
 
 function closeLiteShellDrawer() {
     closeOpenTavernDrawers();
-    if (liteShellDrawerReturn === 'home' || liteShellDrawerReturn === 'more') {
+    if (['home', 'characters', 'api', 'more'].includes(liteShellDrawerReturn)) {
         showLiteShell(liteShellDrawerReturn);
     } else {
         hideLiteShell();

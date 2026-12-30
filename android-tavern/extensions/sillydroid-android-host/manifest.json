@@ -3,8 +3,8 @@
   "loading_order": 25,
   "version": "1.0.21",
   "author": "SillyDroid",
-  "js": "index.js?v=1.0.26",
-  "css": "style.css?v=1.0.17",
+  "js": "index.js?v=1.0.29",
+  "css": "style.css?v=1.0.22",
   "sillydroid_bundle_category": "host",
   "hooks": {
     "activate": "activate"

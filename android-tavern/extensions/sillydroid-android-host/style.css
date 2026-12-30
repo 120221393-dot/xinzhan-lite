@@ -2199,3 +2199,901 @@ html[data-sillydroid-theme] #rightSendForm #send_but:is(:hover, :focus-visible, 
 .sillydroid-lite-shell .is-hidden {
     display: none !important;
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   Lite UI v2 —— 完全脱离酒馆 UI，插件功能保留
+   酒馆只做引擎：顶栏/抽屉开关/欢迎页全部隐藏，用户只看到心栈 Lite
+   自己的页面（聊天/角色/连接/功能/聊天页/面板页）。
+   插件注入的设置块、菜单、消息按钮、弹窗仍是原 DOM，
+   由下面的不透明面板与底部菜单承载，功能一个不丢。
+   全部颜色用自己的不透明色值，不再跟随主题透明变量——
+   上一版透底、导航压顶、菜单看不清，根源就在这里。
+   ══════════════════════════════════════════════════════════════════ */
+@media screen and (max-width: 800px) {
+    html.sillydroid-lite-shell-active {
+        --xz-bg: #0f1115;
+        --xz-surface: #171a21;
+        --xz-card: #1d212b;
+        --xz-card-2: #232836;
+        --xz-border: #2b303d;
+        --xz-text: #f2f3f5;
+        --xz-muted: #9aa3b2;
+        --xz-accent: #ff8a3d;
+        --xz-accent-text: #1a1208;
+        --xz-nav-height: calc(68px + env(safe-area-inset-bottom, 0px));
+        --xz-bar-height: 56px;
+    }
+
+    /* ── 应用框架：不透明全屏，页面与底部导航绝对定位，不靠 flex 撑 ── */
+    .sillydroid-lite-shell {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 3500 !important;
+        display: block !important;
+        background: var(--xz-bg, #0f1115) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        font-size: 16px !important;
+    }
+    .sillydroid-lite-shell.is-hidden {
+        display: none !important;
+    }
+    .sillydroid-lite-shell-page {
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: var(--xz-nav-height, 68px) !important;
+        display: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: calc(18px + env(safe-area-inset-top, 0px)) 16px 24px !important;
+        box-sizing: border-box !important;
+        background: var(--xz-bg, #0f1115) !important;
+    }
+    .sillydroid-lite-shell-page.is-active {
+        display: block !important;
+    }
+    .sillydroid-lite-shell-nav {
+        position: absolute !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        height: var(--xz-nav-height, 68px) !important;
+        display: flex !important;
+        padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+        box-sizing: border-box !important;
+        background: var(--xz-surface, #171a21) !important;
+        border-top: 1px solid var(--xz-border, #2b303d) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+    .sillydroid-lite-shell-nav-item {
+        color: var(--xz-muted, #9aa3b2) !important;
+        font-size: 12px !important;
+        border-radius: 14px !important;
+    }
+    .sillydroid-lite-shell-nav-item i {
+        font-size: 20px !important;
+    }
+    .sillydroid-lite-shell-nav-item.is-active {
+        color: var(--xz-accent, #ff8a3d) !important;
+        background: rgba(255, 138, 61, 0.14) !important;
+        font-weight: 700 !important;
+    }
+
+    /* ── 页面通用 ── */
+    .sillydroid-lite-shell-title {
+        margin: 2px 2px 4px !important;
+        font-size: 30px !important;
+        font-weight: 800 !important;
+        color: var(--xz-text, #f2f3f5) !important;
+    }
+    .sillydroid-lite-shell-subtitle {
+        margin: 0 2px 16px !important;
+        color: var(--xz-muted, #9aa3b2) !important;
+        font-size: 14px !important;
+        line-height: 1.5 !important;
+    }
+    .sillydroid-lite-shell-search {
+        background: var(--xz-card, #1d212b) !important;
+        border: 1px solid var(--xz-border, #2b303d) !important;
+        border-radius: 14px !important;
+        color: var(--xz-muted, #9aa3b2) !important;
+        padding: 12px 14px !important;
+    }
+    .sillydroid-lite-shell-search input {
+        color: var(--xz-text, #f2f3f5) !important;
+        font-size: 16px !important;
+    }
+    .sillydroid-lite-shell-chat-item,
+    .sillydroid-lite-shell-card {
+        background: var(--xz-card, #1d212b) !important;
+        border: 1px solid var(--xz-border, #2b303d) !important;
+        border-radius: 18px !important;
+        color: var(--xz-text, #f2f3f5) !important;
+    }
+    .sillydroid-lite-shell-chat-summary,
+    .sillydroid-lite-shell-chat-time,
+    .sillydroid-lite-shell-row-hint,
+    .sillydroid-lite-shell-empty-text {
+        color: var(--xz-muted, #9aa3b2) !important;
+    }
+    .sillydroid-lite-shell-row + .sillydroid-lite-shell-row {
+        border-top: 1px solid var(--xz-border, #2b303d) !important;
+    }
+    .sillydroid-lite-shell-row-icon {
+        color: var(--xz-accent, #ff8a3d) !important;
+    }
+    .sillydroid-lite-shell-group-title {
+        color: var(--xz-muted, #9aa3b2) !important;
+        font-size: 13px !important;
+        letter-spacing: 0.04em;
+    }
+    .sillydroid-lite-shell-avatar,
+    .sillydroid-lite-shell-chatbar-avatar {
+        background: var(--xz-card-2, #232836) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+    }
+    .sillydroid-lite-shell-action-row {
+        display: flex;
+        gap: 10px;
+        margin: 14px 0;
+    }
+    .sillydroid-lite-shell-primary-btn,
+    .sillydroid-lite-shell-secondary-btn {
+        flex: 1;
+        min-height: 50px;
+        padding: 12px 16px;
+        border-radius: 14px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        box-sizing: border-box;
+    }
+    .sillydroid-lite-shell-primary-btn {
+        border: 0;
+        background: var(--xz-accent, #ff8a3d);
+        color: var(--xz-accent-text, #1a1208);
+    }
+    .sillydroid-lite-shell-secondary-btn {
+        border: 1px solid var(--xz-border, #2b303d);
+        background: var(--xz-card, #1d212b);
+        color: var(--xz-text, #f2f3f5);
+    }
+    .sillydroid-lite-shell-text-btn {
+        border: 0;
+        background: transparent;
+        color: var(--xz-accent, #ff8a3d);
+        font: inherit;
+        font-weight: 700;
+        padding: 8px 2px;
+        cursor: pointer;
+    }
+
+    /* ── 角色页：自己的网格与详情 ── */
+    .sillydroid-lite-shell-character-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .sillydroid-lite-shell-character-grid.is-hidden,
+    .sillydroid-lite-shell-character-detail.is-hidden {
+        display: none !important;
+    }
+    .sillydroid-lite-shell-character-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 14px 8px 12px;
+        border: 1px solid var(--xz-border, #2b303d);
+        border-radius: 18px;
+        background: var(--xz-card, #1d212b);
+        color: var(--xz-text, #f2f3f5);
+        font: inherit;
+        cursor: pointer;
+        box-sizing: border-box;
+        min-width: 0;
+    }
+    .sillydroid-lite-shell-character-card-avatar {
+        position: relative;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--xz-card-2, #232836);
+        font-size: 24px;
+        font-weight: 700;
+        flex: 0 0 auto;
+    }
+    .sillydroid-lite-shell-character-card-avatar img,
+    .sillydroid-lite-shell-character-hero-avatar img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .sillydroid-lite-shell-character-card .sillydroid-lite-shell-avatar {
+        width: 64px;
+        height: 64px;
+    }
+    .sillydroid-lite-shell-character-card-name {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 700;
+        font-size: 14px;
+    }
+    .sillydroid-lite-shell-character-card-hint {
+        color: var(--xz-muted, #9aa3b2);
+        font-size: 12px;
+    }
+    .sillydroid-lite-shell-character-hero {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 18px;
+        border: 1px solid var(--xz-border, #2b303d);
+        border-radius: 20px;
+        background: var(--xz-card, #1d212b);
+    }
+    .sillydroid-lite-shell-character-hero-avatar {
+        position: relative;
+        width: 84px;
+        height: 84px;
+        border-radius: 24px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--xz-card-2, #232836);
+        font-size: 32px;
+        font-weight: 700;
+        flex: 0 0 auto;
+    }
+    .sillydroid-lite-shell-character-hero-main {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+    .sillydroid-lite-shell-character-hero-name {
+        font-size: 24px;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+    }
+    .sillydroid-lite-shell-character-hero-tags {
+        color: var(--xz-muted, #9aa3b2);
+        font-size: 13px;
+        line-height: 1.5;
+    }
+    .sillydroid-lite-shell-character-text {
+        margin: 0 2px 8px;
+        color: var(--xz-text, #f2f3f5);
+        font-size: 15px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    /* ── 连接页：自己的表单 ── */
+    .sillydroid-lite-shell-api-status-card {
+        padding: 16px;
+        margin-bottom: 14px;
+    }
+    .sillydroid-lite-shell-api-status {
+        font-size: 18px;
+        font-weight: 800;
+        margin-bottom: 4px;
+    }
+    .sillydroid-lite-shell-form-card {
+        padding: 6px 16px 16px;
+        margin-bottom: 14px;
+    }
+    .sillydroid-lite-shell-field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin-top: 14px;
+    }
+    .sillydroid-lite-shell-field-label {
+        font-weight: 700;
+        font-size: 15px;
+    }
+    .sillydroid-lite-shell-input {
+        width: 100%;
+        min-height: 52px;
+        padding: 12px 14px;
+        border: 1px solid var(--xz-border, #2b303d);
+        border-radius: 14px;
+        background: var(--xz-surface, #171a21);
+        color: var(--xz-text, #f2f3f5);
+        font: inherit;
+        font-size: 16px;
+        box-sizing: border-box;
+        outline: none;
+    }
+    .sillydroid-lite-shell-input:focus {
+        border-color: var(--xz-accent, #ff8a3d);
+    }
+    .sillydroid-lite-shell-connect-btn {
+        width: 100%;
+        min-height: 54px;
+        font-size: 17px;
+    }
+
+    /* ── 酒馆本体：只做引擎，界面全部隐藏 ── */
+    html.sillydroid-lite-shell-active #top-bar,
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-toggle,
+    html.sillydroid-lite-shell-active #sheldheader {
+        display: none !important;
+    }
+    html.sillydroid-lite-shell-active body {
+        background: var(--xz-bg, #0f1115) !important;
+    }
+    html.sillydroid-lite-shell-active #sheld {
+        top: var(--xz-bar-height, 56px) !important;
+        height: calc(100dvh - var(--xz-bar-height, 56px)) !important;
+        max-height: calc(100dvh - var(--xz-bar-height, 56px)) !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        left: 0 !important;
+        right: 0 !important;
+        margin: 0 !important;
+        background: var(--xz-bg, #0f1115) !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+    }
+
+    /* ── 聊天页顶栏 / 面板页顶栏：不透明 ── */
+    .sillydroid-lite-shell-chatbar,
+    .sillydroid-lite-shell-drawerbar {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        height: var(--xz-bar-height, 56px) !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+        padding: env(safe-area-inset-top, 0px) 12px 0 !important;
+        box-sizing: border-box !important;
+        background: var(--xz-surface, #171a21) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        border-bottom: 1px solid var(--xz-border, #2b303d) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+    .sillydroid-lite-shell-chatbar { z-index: 3400 !important; }
+    .sillydroid-lite-shell-drawerbar { z-index: 3700 !important; }
+    .sillydroid-lite-shell-chatbar.is-hidden,
+    .sillydroid-lite-shell-drawerbar.is-hidden {
+        display: none !important;
+    }
+    .sillydroid-lite-shell-chatbar-btn {
+        width: 42px !important;
+        height: 42px !important;
+        flex: 0 0 auto !important;
+        border: 1px solid var(--xz-border, #2b303d) !important;
+        border-radius: 50% !important;
+        background: var(--xz-card, #1d212b) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        font-size: 17px !important;
+        cursor: pointer;
+    }
+    .sillydroid-lite-shell-chatbar-name,
+    .sillydroid-lite-shell-drawerbar-title {
+        flex: 1 !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        font-size: 18px !important;
+        font-weight: 800 !important;
+    }
+
+    /* ── 聊天消息与输入区 ── */
+    html.sillydroid-lite-shell-active #chat {
+        background: var(--xz-bg, #0f1115) !important;
+        padding: 14px 12px 18px !important;
+        box-sizing: border-box !important;
+    }
+    html.sillydroid-lite-shell-active #chat .mes {
+        margin: 0 0 12px !important;
+        padding: 12px 14px !important;
+        border: 1px solid var(--xz-border, #2b303d) !important;
+        border-radius: 20px !important;
+        background: var(--xz-card, #1d212b) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        box-sizing: border-box !important;
+    }
+    html.sillydroid-lite-shell-active #chat .mes[is_user="true"] {
+        background: rgba(255, 138, 61, 0.16) !important;
+        border-color: rgba(255, 138, 61, 0.45) !important;
+    }
+    html.sillydroid-lite-shell-active #chat .mes .avatar img {
+        border-radius: 50% !important;
+    }
+    html.sillydroid-lite-shell-active #chat .mesIDDisplay,
+    html.sillydroid-lite-shell-active #chat .tokenCounterDisplay,
+    html.sillydroid-lite-shell-active #chat .mes_timer {
+        display: none !important;
+    }
+    html.sillydroid-lite-shell-active #form_sheld {
+        background: var(--xz-surface, #171a21) !important;
+        border-top: 1px solid var(--xz-border, #2b303d) !important;
+        padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+        box-sizing: border-box !important;
+    }
+    html.sillydroid-lite-shell-active #send_form {
+        background: var(--xz-card, #1d212b) !important;
+        border: 1px solid var(--xz-border, #2b303d) !important;
+        border-radius: 22px !important;
+        padding: 6px !important;
+        box-sizing: border-box !important;
+    }
+    html.sillydroid-lite-shell-active #send_textarea {
+        background: transparent !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        font-size: 16px !important;
+        border: 0 !important;
+        outline: none !important;
+    }
+    html.sillydroid-lite-shell-active #send_but {
+        width: 44px !important;
+        height: 44px !important;
+        border-radius: 50% !important;
+        background: var(--xz-accent, #ff8a3d) !important;
+        color: var(--xz-accent-text, #1a1208) !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    html.sillydroid-lite-shell-active #send_but.displayNone {
+        display: none !important;
+    }
+    html.sillydroid-lite-shell-active #options_button,
+    html.sillydroid-lite-shell-active #extensionsMenuButton {
+        width: 42px !important;
+        height: 42px !important;
+        border-radius: 50% !important;
+        background: var(--xz-card-2, #232836) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex: 0 0 auto !important;
+    }
+
+    /* ── 聊天菜单 / 插件菜单：不透明底部菜单，插件条目原样保留 ── */
+    html.sillydroid-lite-shell-active #options,
+    html.sillydroid-lite-shell-active #extensionsMenu {
+        position: fixed !important;
+        left: 12px !important;
+        right: 12px !important;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+        top: auto !important;
+        width: auto !important;
+        max-width: none !important;
+        max-height: 72dvh !important;
+        overflow-y: auto !important;
+        padding: 8px !important;
+        box-sizing: border-box !important;
+        background: var(--xz-card, #1d212b) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        border: 1px solid var(--xz-border, #2b303d) !important;
+        border-radius: 22px !important;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55) !important;
+        z-index: 3900 !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+    html.sillydroid-lite-shell-active #options a,
+    html.sillydroid-lite-shell-active #extensionsMenu .list-group-item,
+    html.sillydroid-lite-shell-active #extensionsMenu > div {
+        display: flex !important;
+        align-items: center !important;
+        gap: 12px !important;
+        min-height: 50px !important;
+        padding: 12px 14px !important;
+        border-radius: 14px !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        font-size: 16px !important;
+        box-sizing: border-box !important;
+    }
+    html.sillydroid-lite-shell-active #options hr,
+    html.sillydroid-lite-shell-active #extensionsMenu hr {
+        border-color: var(--xz-border, #2b303d) !important;
+        margin: 6px 10px !important;
+    }
+
+    /* ── 面板页：原抽屉内容变成自己的全屏页，内部控件统一新设计 ── */
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content {
+        position: fixed !important;
+        top: var(--xz-bar-height, 56px) !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 16px 14px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+        box-sizing: border-box !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        transform: none !important;
+        background: var(--xz-bg, #0f1115) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        z-index: 3600 !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content.closedDrawer:not(.openDrawer) {
+        display: none !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content.openDrawer {
+        display: block !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content .drag-grabber,
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content [id$="_panel_pin_div"],
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content .topRightInset {
+        display: none !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content .scrollableInner {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content h3 {
+        font-size: 20px !important;
+        font-weight: 800 !important;
+        margin: 6px 2px 14px !important;
+        color: var(--xz-text, #f2f3f5) !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content h4 {
+        font-size: 16px !important;
+        font-weight: 700 !important;
+        margin: 18px 2px 8px !important;
+        color: var(--xz-text, #f2f3f5) !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content .inline-drawer,
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content .range-block {
+        background: var(--xz-card, #1d212b) !important;
+        border: 1px solid var(--xz-border, #2b303d) !important;
+        border-radius: 16px !important;
+        padding: 12px 14px !important;
+        margin-bottom: 10px !important;
+        box-sizing: border-box !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content .text_pole,
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content select,
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content textarea {
+        background: var(--xz-surface, #171a21) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        border: 1px solid var(--xz-border, #2b303d) !important;
+        border-radius: 12px !important;
+        min-height: 48px !important;
+        padding: 10px 12px !important;
+        font-size: 16px !important;
+        box-sizing: border-box !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content .menu_button {
+        background: var(--xz-card-2, #232836) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        border: 1px solid var(--xz-border, #2b303d) !important;
+        border-radius: 12px !important;
+        min-height: 44px !important;
+        padding: 9px 14px !important;
+        box-sizing: border-box !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content input[type="checkbox"] {
+        width: 22px !important;
+        height: 22px !important;
+        accent-color: var(--xz-accent, #ff8a3d) !important;
+        flex: 0 0 auto !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content input[type="range"] {
+        accent-color: var(--xz-accent, #ff8a3d) !important;
+        min-height: 36px !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content a {
+        color: var(--xz-accent, #ff8a3d) !important;
+    }
+    html.sillydroid-lite-shell-active #top-settings-holder .drawer-content hr {
+        border-color: var(--xz-border, #2b303d) !important;
+    }
+    /* 扩展插件设置：单列卡片，插件自己的设置块原样保留 */
+    html.sillydroid-lite-shell-active #extensions_settings,
+    html.sillydroid-lite-shell-active #extensions_settings2 {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: none !important;
+    }
+
+    /* ── 弹窗 / 下拉：不透明 ── */
+    html.sillydroid-lite-shell-active .popup {
+        background: var(--xz-card, #1d212b) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        border: 1px solid var(--xz-border, #2b303d) !important;
+        border-radius: 22px !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+    html.sillydroid-lite-shell-active .select2-dropdown {
+        background: var(--xz-card, #1d212b) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        border: 1px solid var(--xz-border, #2b303d) !important;
+        border-radius: 14px !important;
+        z-index: 3950 !important;
+    }
+}
+
+/* ── Lite UI v2.1：导航键放侧面 ──
+   主导航从底部移到左侧竖排导航栏：聊天 / 角色 / 连接 / 功能。
+   页面占导航栏右侧全部高度，底部不再留导航条。 */
+@media screen and (max-width: 800px) {
+    html.sillydroid-lite-shell-active {
+        --xz-rail-width: calc(76px + env(safe-area-inset-left, 0px));
+    }
+
+    .sillydroid-lite-shell-page {
+        left: var(--xz-rail-width, 76px) !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        padding: calc(18px + env(safe-area-inset-top, 0px)) 14px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .sillydroid-lite-shell-nav {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        right: auto !important;
+        width: var(--xz-rail-width, 76px) !important;
+        height: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        padding: calc(16px + env(safe-area-inset-top, 0px)) 8px calc(16px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px)) !important;
+        box-sizing: border-box !important;
+        background: var(--xz-surface, #171a21) !important;
+        border-top: 0 !important;
+        border-right: 1px solid var(--xz-border, #2b303d) !important;
+    }
+    .sillydroid-lite-shell-nav::before {
+        content: "心";
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        margin: 0 auto 14px;
+        border-radius: 14px;
+        background: var(--xz-accent, #ff8a3d);
+        color: var(--xz-accent-text, #1a1208);
+        font-size: 20px;
+        font-weight: 800;
+        flex: 0 0 auto;
+    }
+    .sillydroid-lite-shell-nav-item {
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        min-height: 66px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 5px !important;
+        padding: 10px 2px !important;
+        border-radius: 16px !important;
+        font-size: 12px !important;
+        box-sizing: border-box !important;
+    }
+    .sillydroid-lite-shell-nav-item i {
+        font-size: 21px !important;
+    }
+
+    /* 内容区变窄后，角色网格与标题相应收紧 */
+    .sillydroid-lite-shell-title {
+        font-size: 27px !important;
+    }
+    .sillydroid-lite-shell-character-grid {
+        gap: 10px;
+    }
+    .sillydroid-lite-shell-character-card {
+        padding: 12px 4px 10px;
+    }
+    .sillydroid-lite-shell-character-card-avatar,
+    .sillydroid-lite-shell-character-card .sillydroid-lite-shell-avatar {
+        width: 56px;
+        height: 56px;
+    }
+    .sillydroid-lite-shell-character-hero {
+        padding: 14px;
+        gap: 12px;
+    }
+    .sillydroid-lite-shell-character-hero-avatar {
+        width: 68px;
+        height: 68px;
+        border-radius: 20px;
+    }
+    .sillydroid-lite-shell-character-hero-name {
+        font-size: 21px;
+    }
+}
+
+/* ── Lite UI v2.2：导航栏改窄 + 自适应高度 + 可折叠 ──
+   导航栏不再是整条：悬浮在左侧，宽度 62px，高度按功能个数自适应，
+   有多少功能排多少。侧边栏右边有向左箭头可折叠；折叠后内容占满
+   宽度，右下角留一个向右箭头按钮，点它弹出侧边栏。 */
+@media screen and (max-width: 800px) {
+    html.sillydroid-lite-shell-active {
+        --xz-rail-width: 62px;
+    }
+
+    .sillydroid-lite-shell-page {
+        left: 0 !important;
+        padding-left: calc(var(--xz-rail-width, 62px) + 22px) !important;
+        transition: padding-left 0.22s ease;
+    }
+    .sillydroid-lite-shell.is-nav-collapsed .sillydroid-lite-shell-page {
+        padding-left: 14px !important;
+    }
+
+    .sillydroid-lite-shell-nav {
+        left: calc(8px + env(safe-area-inset-left, 0px)) !important;
+        top: 50% !important;
+        bottom: auto !important;
+        width: var(--xz-rail-width, 62px) !important;
+        height: auto !important;
+        overflow: visible !important;
+        transform: translateY(-50%);
+        transition: transform 0.22s ease, opacity 0.22s ease;
+        padding: 10px 6px !important;
+        gap: 6px !important;
+        border: 1px solid var(--xz-border, #2b303d) !important;
+        border-radius: 22px !important;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45) !important;
+        z-index: 10 !important;
+    }
+    .sillydroid-lite-shell-nav::before {
+        width: 38px;
+        height: 38px;
+        margin: 0 auto 8px;
+        border-radius: 12px;
+        font-size: 17px;
+    }
+    .sillydroid-lite-shell-nav-item {
+        min-height: 56px !important;
+        padding: 8px 2px !important;
+        border-radius: 15px !important;
+        font-size: 11px !important;
+        gap: 4px !important;
+    }
+    .sillydroid-lite-shell-nav-item i {
+        font-size: 19px !important;
+    }
+
+    /* 折叠状态：侧边栏滑出屏幕，只留右下角向右箭头 */
+    .sillydroid-lite-shell.is-nav-collapsed .sillydroid-lite-shell-nav {
+        transform: translateY(-50%) translateX(calc(-100% - 24px));
+        opacity: 0;
+        pointer-events: none !important;
+    }
+
+    /* 侧边栏右边的向左箭头 */
+    .sillydroid-lite-shell-nav-collapse {
+        position: absolute;
+        right: -13px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 26px;
+        height: 44px;
+        border: 1px solid var(--xz-border, #2b303d);
+        border-radius: 999px;
+        background: var(--xz-accent, #ff8a3d);
+        color: var(--xz-accent-text, #1a1208);
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        z-index: 11;
+        padding: 0;
+    }
+
+    /* 折叠后右下角的向右箭头 */
+    .sillydroid-lite-shell-nav-expand {
+        position: absolute;
+        right: calc(16px + env(safe-area-inset-right, 0px));
+        bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+        width: 50px;
+        height: 50px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--xz-accent, #ff8a3d);
+        color: var(--xz-accent-text, #1a1208);
+        font-size: 19px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+        z-index: 12;
+        padding: 0;
+    }
+    .sillydroid-lite-shell.is-nav-collapsed .sillydroid-lite-shell-nav-expand {
+        display: flex;
+    }
+}
+
+/* ── Lite UI v2.3：导航栏对齐左下角，箭头固定一个位置 ──
+   导航栏悬浮对齐左下角，高度自适应向上排。箭头折叠按钮固定在
+   导航栏右下边缘，展开向左、折叠向右，位置不变。 */
+@media screen and (max-width: 800px) {
+    .sillydroid-lite-shell-nav {
+        left: calc(8px + env(safe-area-inset-left, 0px)) !important;
+        top: auto !important;
+        bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+        transform: none;
+    }
+    .sillydroid-lite-shell.is-nav-collapsed .sillydroid-lite-shell-nav {
+        transform: translateX(calc(-100% - 24px));
+    }
+
+    .sillydroid-lite-shell-nav-toggle {
+        position: absolute;
+        left: calc(8px + env(safe-area-inset-left, 0px) + var(--xz-rail-width, 62px) - 13px);
+        bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+        width: 26px;
+        height: 44px;
+        border: 1px solid var(--xz-border, #2b303d);
+        border-radius: 999px;
+        background: var(--xz-accent, #ff8a3d);
+        color: var(--xz-accent-text, #1a1208);
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        z-index: 12;
+        padding: 0;
+    }
+}
+
+/* ── Lite UI v2.4：箭头不占空间、半透明，折叠后靠边 ──
+   箭头是悬浮窄边条，不占布局空间，半透明橙色。
+   展开时贴在导航栏右下边缘；导航缩回去后，箭头滑到屏幕左边缘靠边。 */
+@media screen and (max-width: 800px) {
+    .sillydroid-lite-shell-nav-toggle {
+        left: calc(8px + env(safe-area-inset-left, 0px) + var(--xz-rail-width, 62px) - 10px);
+        width: 20px;
+        height: 56px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 138, 61, 0.52);
+        color: rgba(26, 18, 8, 0.92);
+        font-size: 12px;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        transition: left 0.22s ease, border-radius 0.22s ease, background 0.22s ease;
+    }
+    .sillydroid-lite-shell.is-nav-collapsed .sillydroid-lite-shell-nav-toggle {
+        left: env(safe-area-inset-left, 0px);
+        border-radius: 0 999px 999px 0;
+        border-left: 0;
+    }
+}
