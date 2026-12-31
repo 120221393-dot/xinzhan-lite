@@ -9,6 +9,14 @@ interface AppUpdateRepository {
     fun cachedAvailableRelease(): AvailableAppRelease?
     fun cachedDownloadState(): AppDownloadState?
     var checkErrorMessage: String?
+
+    /**
+     * 上次启动时见到的已安装版本号。启动时与当前版本不一致（包括为空，
+     * 即旧版本升级上来或首次运行）说明刚完成一次版本变更，
+     * 此时应清掉版本 <= 当前版本的更新提示/下载状态残留并删除安装包；
+     * 一致则保留同版本「重新安装」的待安装状态。
+     */
+    var lastSeenVersionName: String?
     fun cacheAvailableRelease(release: AvailableAppRelease?)
     suspend fun fetchLatestAvailableRelease(config: AppUpdateRequestConfig): AvailableAppRelease?
     suspend fun startDownload(release: AvailableAppRelease): AppDownloadState
@@ -36,6 +44,7 @@ interface AppUpdateStateRepository {
     var availableRelease: AvailableAppRelease?
     var downloadState: AppDownloadState?
     var checkErrorMessage: String?
+    var lastSeenVersionName: String?
 }
 
 data class AppDownloadCacheCleanupResult(

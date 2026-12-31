@@ -14,6 +14,7 @@ class AppUpdateStateStore(context: Context) : AppUpdateStateRepository {
         private const val availableReleaseKey = "available-release"
         private const val downloadStateKey = "download-state"
         private const val checkErrorMessageKey = "check-error-message"
+        private const val lastSeenVersionNameKey = "last-seen-version-name"
     }
 
     private val preferences = context.applicationContext.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
@@ -50,6 +51,18 @@ class AppUpdateStateStore(context: Context) : AppUpdateStateRepository {
                     remove(checkErrorMessageKey)
                 } else {
                     putString(checkErrorMessageKey, value)
+                }
+            }.apply()
+        }
+
+    override var lastSeenVersionName: String?
+        get() = preferences.getString(lastSeenVersionNameKey, null)?.trim()?.ifBlank { null }
+        set(value) {
+            preferences.edit().apply {
+                if (value.isNullOrBlank()) {
+                    remove(lastSeenVersionNameKey)
+                } else {
+                    putString(lastSeenVersionNameKey, value)
                 }
             }.apply()
         }

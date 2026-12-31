@@ -103,6 +103,9 @@ class AppUpdateCoordinator(
     override fun onStart(owner: LifecycleOwner) {
         syncJob?.cancel()
         syncJob = activity.lifecycleScope.launch {
+            // 从系统安装器返回时再查一次：刚装完的新版在此清残留删安装包，
+            // 避免 syncDownloadState 把已装版本当待安装继续提示。
+            clearInstalledVersionState()
             syncDownloadState(showErrors = false, openInstallerIfReady = false)
             syncCachedReleaseDownloadStateOnIo(verifyCompleteApk = true)
             checkForUpdatesOnStart()
@@ -386,26 +389,34 @@ class AppUpdateCoordinator(
     }
 
     private fun clearInstalledVersionState() {
+        // 用 lastSeenVersionName 区分「刚装完更新」与「同版本重新安装待安装」：
+        // 前者清掉同版本更新提示/下载状态残留并删除安装包，后者保留。
+        // 判定见 InstalledVersionStatePolicy。旧逻辑见同版本待安装就整体
+        // 跳过清理，装完后状态永远残留、一直提示更新且安装包不删。
+        // 清理后 downloadState 为空，checkForUpdatesOnStart 即可正常复查。
         val currentVersionName = resolveCurrentVersionName()
-        val downloadState = appUpdateRepository.cachedDownloadState()
-        val isDownloadingOrReadySameVersion = downloadState != null &&
-            compareVersionNames(downloadState.versionName, currentVersionName) == 0 &&
-            (downloadState.verifiedReadyToInstall ||
-                downloadState.status == AppDownloadStatus.DOWNLOADING ||
-                downloadState.status == AppDownloadStatus.PENDING ||
-                downloadState.status == AppDownloadStatus.RUNNING ||
-                downloadState.status == AppDownloadStatus.RESUMABLE)
-        if (isDownloadingOrReadySameVersion) {
-            return
-        }
-
-        val availableRelease = appUpdateRepository.cachedAvailableRelease()
-        if (availableRelease != null && compareVersionNames(availableRelease.versionName, currentVersionName) <= 0) {
+        val decision = decideInstalledVersionCleanup(
+            currentVersionName = currentVersionName,
+            lastSeenVersionName = appUpdateRepository.lastSeenVersionName,
+            availableReleaseVersionName = appUpdateRepository.cachedAvailableRelease()?.versionName,
+            downloadStateVersionName = appUpdateRepository.cachedDownloadState()?.versionName
+        )
+        if (decision.clearAvailableRelease) {
             appUpdateRepository.clearAvailableRelease()
         }
-
-        if (downloadState != null && compareVersionNames(downloadState.versionName, currentVersionName) <= 0) {
-            clearDownloadState(removeDownload = false)
+        if (decision.clearDownloadState) {
+            // removeDownload = true：连安装包本体一起删。
+            clearDownloadState(removeDownload = true)
+        }
+        if (decision.updateLastSeenVersionName) {
+            appUpdateRepository.lastSeenVersionName = currentVersionName
+            // 版本刚变更且已无待更新/待安装状态时，清掉 updates 目录里
+            // 旧逻辑残留的孤儿安装包（状态已清但文件还在的情况）。
+            if (appUpdateRepository.cachedAvailableRelease() == null &&
+                appUpdateRepository.cachedDownloadState() == null
+            ) {
+                appUpdateRepository.cleanupDownloadCache(null)
+            }
         }
     }
 
@@ -712,30 +723,6 @@ class AppUpdateCoordinator(
 
     private fun resolveCurrentVersionName(): String {
         return resolveCurrentPackageInfo().versionName.orEmpty().trim()
-    }
-
-    private fun compareVersionNames(left: String, right: String): Int {
-        val leftTokens = left.split(Regex("[^0-9A-Za-z]+"))
-            .filter { token -> token.isNotBlank() }
-        val rightTokens = right.split(Regex("[^0-9A-Za-z]+"))
-            .filter { token -> token.isNotBlank() }
-        val maxSize = maxOf(leftTokens.size, rightTokens.size)
-        for (index in 0 until maxSize) {
-            val leftToken = leftTokens.getOrElse(index) { "0" }
-            val rightToken = rightTokens.getOrElse(index) { "0" }
-            val leftNumber = leftToken.toIntOrNull()
-            val rightNumber = rightToken.toIntOrNull()
-            val comparison = when {
-                leftNumber != null && rightNumber != null -> leftNumber.compareTo(rightNumber)
-                leftNumber != null -> 1
-                rightNumber != null -> -1
-                else -> leftToken.compareTo(rightToken, ignoreCase = true)
-            }
-            if (comparison != 0) {
-                return comparison
-            }
-        }
-        return 0
     }
 
     private fun showMessage(stringResId: Int) {

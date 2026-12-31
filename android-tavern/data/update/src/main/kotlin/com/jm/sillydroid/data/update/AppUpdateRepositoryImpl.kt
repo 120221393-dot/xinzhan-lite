@@ -34,6 +34,12 @@ class AppUpdateRepositoryImpl(
             stateStore.checkErrorMessage = value
         }
 
+    override var lastSeenVersionName: String?
+        get() = stateStore.lastSeenVersionName
+        set(value) {
+            stateStore.lastSeenVersionName = value
+        }
+
     override fun cachedAvailableRelease(): AvailableAppRelease? {
         return stateStore.availableRelease
     }
@@ -369,6 +375,9 @@ class AppUpdateRepositoryImpl(
     override fun clearDownloadState(removeDownload: Boolean) {
         val currentDownload = stateStore.downloadState
         if (removeDownload && currentDownload != null) {
+            // 安装包本体与 .part 都要删：旧逻辑只删 .part，
+            // 装完更新后完整 APK 一直留在 updates 目录。
+            resolveUpdateTargetFile(currentDownload.apkAssetName).delete()
             resolveUpdatePartFile(currentDownload.apkAssetName).delete()
         }
         stateStore.downloadState = null
