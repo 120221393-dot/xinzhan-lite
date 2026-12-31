@@ -47,6 +47,42 @@ class AppUpdateRepositoryImpl(
     }
 
     override suspend fun fetchLatestAvailableRelease(config: AppUpdateRequestConfig): AvailableAppRelease? {
+        return try {
+            fetchLatestPrimary(config)
+        } catch (error: IOException) {
+            // GitHub API 未认证限流（共享代理 IP 常见 403）时走免 API 通道：
+            // releases/latest 重定向拿 tag，直取 .update.json 资产。
+            fetchLatestViaRedirect(config) ?: throw error
+        }
+    }
+
+    private fun fetchLatestViaRedirect(config: AppUpdateRequestConfig): AvailableAppRelease? {
+        val repo = Regex("api\\.github\\.com/repos/([^/]+/[^/]+)/").find(config.latestReleaseMetadataUrl)
+            ?.groupValues?.get(1) ?: return null
+        val connection = (URL("https://github.com/$repo/releases/latest").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            instanceFollowRedirects = false
+            connectTimeout = 10_000
+            readTimeout = 10_000
+            setRequestProperty("User-Agent", userAgent)
+        }
+        val location = try {
+            connection.getHeaderField("Location").orEmpty()
+        } finally {
+            connection.disconnect()
+        }
+        val tag = location.substringAfter("/releases/tag/", "").trim()
+        if (tag.isBlank()) return null
+        // tag: xinzhan-lite-v1.0.1.45-15f6f73 -> artifact: xinzhan-lite-android-v1.0.1.45-15f6f73
+        val artifact = tag.replaceFirst("xinzhan-lite-", "xinzhan-lite-android-")
+        val base = "https://github.com/$repo/releases/download/$tag"
+        val metadata = runCatching { fetchJsonObject("$base/$artifact.update.json") }.getOrNull() ?: return null
+        val apkAssetName = metadata.optString("apk_asset_name").trim()
+        if (apkAssetName.isBlank()) return null
+        return SiteLatestReleaseParser.parseUpdateMetadata(metadata, config, "$base/$apkAssetName")
+    }
+
+    private fun fetchLatestPrimary(config: AppUpdateRequestConfig): AvailableAppRelease? {
         val raw = fetchText(config.latestReleaseMetadataUrl).trim()
         if (raw.startsWith("[")) {
             return SiteLatestReleaseParser.parseGitHubReleasesArray(

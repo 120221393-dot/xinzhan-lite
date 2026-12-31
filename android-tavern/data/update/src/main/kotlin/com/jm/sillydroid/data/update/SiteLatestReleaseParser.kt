@@ -159,6 +159,38 @@ internal object SiteLatestReleaseParser {
         )
     }
 
+    fun parseUpdateMetadata(
+        metadata: JSONObject,
+        config: AppUpdateRequestConfig,
+        apkDownloadUrl: String
+    ): AvailableAppRelease? {
+        val metaBuildType = metadata.optString("build_type").trim()
+        if (metaBuildType.isNotBlank() && !metaBuildType.equals(config.buildType, ignoreCase = true)) {
+            return null
+        }
+        val releaseTag = metadata.optString("release_tag").trim()
+        val versionName = metadata.optString("version_name").trim()
+        val hostVersion = metadata.optString("host_version").trim()
+        val apkAssetName = metadata.optString("apk_asset_name").trim()
+        val apkSha256 = metadata.optString("apk_sha256").trim().lowercase(Locale.US)
+        if (releaseTag.isBlank() || versionName.isBlank() || hostVersion.isBlank() ||
+            apkAssetName.isBlank() || apkSha256.length != 64 ||
+            !isAcceptableVersion(versionName, config)
+        ) {
+            return null
+        }
+        return AvailableAppRelease(
+            releaseTag = releaseTag,
+            releaseTitle = releaseTag,
+            versionName = versionName,
+            hostVersion = hostVersion,
+            releaseNotesMarkdown = null,
+            apkAssetName = apkAssetName,
+            apkDownloadUrl = apkDownloadUrl,
+            apkSha256 = apkSha256
+        )
+    }
+
     private fun isAcceptableVersion(candidateVersion: String, config: AppUpdateRequestConfig): Boolean {
         if (config.allowCurrentVersion) {
             return compareVersionNames(candidateVersion, config.currentVersionName) >= 0
