@@ -77,6 +77,7 @@ class AppUpdateCoordinator(
     private var progressDialog: AlertDialog? = null
     private var progressDialogBar: ProgressBar? = null
     private var progressDialogText: TextView? = null
+    private var updatePromptDialog: AlertDialog? = null
 
     fun initialize() {
         clearInstalledVersionState()
@@ -117,11 +118,15 @@ class AppUpdateCoordinator(
         progressJob = null
         progressDialog?.dismiss()
         progressDialog = null
+        updatePromptDialog?.dismiss()
+        updatePromptDialog = null
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
         progressJob?.cancel()
         progressDialog?.dismiss()
+        updatePromptDialog?.dismiss()
+        updatePromptDialog = null
         syncJob?.cancel()
         syncJob = null
     }
@@ -156,20 +161,45 @@ class AppUpdateCoordinator(
             }
         }
 
-        val cachedRelease = appUpdateRepository.cachedAvailableRelease()
-        if (cachedRelease == null) {
-            // 手动“检查更新”只刷新 latest 缓存和 UI，不在同一次点击里直接开始下载；
-            // 发现新版本后按钮会切换成“下载更新”，由用户下一次明确点击触发下载。
-            val checkSucceeded = checkForUpdates(silent = false)
-            if (checkSucceeded && appUpdateRepository.cachedAvailableRelease() == null) {
-                showMessage(R.string.app_update_no_updates)
-            }
+        // 按钮统一为“检查更新”：每次点击先查最新版本，
+        // 有更新弹提示框询问“下载更新 / 跳过”，不直接开始下载。
+        val checkSucceeded = checkForUpdates(silent = false)
+        if (!checkSucceeded) {
             return
         }
+        val availableRelease = appUpdateRepository.cachedAvailableRelease()
+        if (availableRelease == null) {
+            showMessage(R.string.app_update_no_updates)
+            return
+        }
+        showUpdatePromptDialog(availableRelease)
+    }
 
+    private fun showUpdatePromptDialog(release: AvailableAppRelease) {
+        if (updatePromptDialog?.isShowing == true) return
+        val message = appendReleaseNotes(
+            baseText = activity.getString(
+                R.string.app_update_available_message,
+                release.versionName
+            ),
+            releaseNotesMarkdown = release.releaseNotesMarkdown
+        )
+        updatePromptDialog = AlertDialog.Builder(activity)
+            .setTitle(R.string.app_update_available_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.app_update_action_download_update) { _, _ ->
+                activity.lifecycleScope.launch {
+                    startUpdateDownload(release)
+                }
+            }
+            .setNegativeButton(R.string.app_update_action_skip, null)
+            .show()
+    }
+
+    private suspend fun startUpdateDownload(release: AvailableAppRelease) {
         withContext(dispatchers.io) {
-            appUpdateRepository.cleanupDownloadCache(cachedRelease)
-            appUpdateRepository.inspectDownloadState(cachedRelease, verifyCompleteApk = true)
+            appUpdateRepository.cleanupDownloadCache(release)
+            appUpdateRepository.inspectDownloadState(release, verifyCompleteApk = true)
                 .let(appUpdateRepository::updateDownloadProgress)
         }.also { downloadState ->
             if (downloadState?.verifiedReadyToInstall == true) {
@@ -180,7 +210,8 @@ class AppUpdateCoordinator(
         renderState()
         startAppUpdateDownloadService()
         showMessage(R.string.app_update_download_started)
-        startProgressPolling(showDialog = overlayUi != null)
+        // 选“下载更新”后弹进度框：进度条 + 百分比 + 已下/总 MB。
+        startProgressPolling(showDialog = true)
     }
 
     private suspend fun checkForUpdates(silent: Boolean): Boolean {
@@ -465,7 +496,7 @@ class AppUpdateCoordinator(
                         ),
                         releaseNotesMarkdown = availableRelease.releaseNotesMarkdown
                     )
-                    actionText = activity.getString(R.string.bootstrap_settings_about_update_action_download)
+                    actionText = activity.getString(R.string.bootstrap_settings_about_update_action_check)
                     actionEnabled = true
                 }
 
@@ -767,7 +798,7 @@ class AppUpdateCoordinator(
             renderState()
             startAppUpdateDownloadService()
             showMessage(R.string.app_update_reinstall_started)
-            startProgressPolling(showDialog = overlayUi != null)
+            startProgressPolling(showDialog = true)
         }.onFailure { exception ->
             val errorMessage = formatUpdateCheckError(exception)
             appUpdateRepository.checkErrorMessage = errorMessage
