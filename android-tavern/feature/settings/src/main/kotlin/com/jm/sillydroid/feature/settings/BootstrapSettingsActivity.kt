@@ -11,6 +11,7 @@ import android.view.MenuItem
 import android.view.View
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
@@ -191,6 +192,7 @@ class BootstrapSettingsActivity : AppCompatActivity() {
     private lateinit var aboutVersionView: TextView
     private lateinit var aboutUpdateStatusView: TextView
     private lateinit var aboutUpdateButton: MaterialButton
+    private lateinit var aboutUpdateProgressBar: ProgressBar
     private lateinit var aboutReinstallButton: MaterialButton
     private lateinit var aboutFeedbackButton: MaterialButton
     private lateinit var aboutCrashUploadSwitch: MaterialSwitch
@@ -199,6 +201,7 @@ class BootstrapSettingsActivity : AppCompatActivity() {
     private lateinit var hostVersionView: TextView
     private lateinit var hostUpdateStatusView: TextView
     private lateinit var hostUpdateButton: MaterialButton
+    private lateinit var hostUpdateProgressBar: ProgressBar
     private lateinit var hostReinstallButton: MaterialButton
     private lateinit var hostFeedbackButton: MaterialButton
     private lateinit var hostUpdateCoordinator: AppUpdateCoordinator
@@ -488,6 +491,7 @@ class BootstrapSettingsActivity : AppCompatActivity() {
         aboutVersionView = findViewById(R.id.bootstrapSettingsAboutVersion)
         aboutUpdateStatusView = findViewById(R.id.bootstrapSettingsAboutUpdateStatus)
         aboutUpdateButton = findViewById(R.id.bootstrapSettingsAboutUpdateButton)
+        aboutUpdateProgressBar = findViewById(R.id.bootstrapSettingsAboutUpdateProgress)
         aboutReinstallButton = findViewById(R.id.bootstrapSettingsAboutReinstallButton)
         aboutFeedbackButton = findViewById(R.id.bootstrapSettingsAboutFeedbackButton)
         aboutCrashUploadSwitch = findViewById(R.id.bootstrapSettingsAboutCrashUploadSwitch)
@@ -496,6 +500,7 @@ class BootstrapSettingsActivity : AppCompatActivity() {
         hostVersionView = findViewById(R.id.bootstrapSettingsHostVersion)
         hostUpdateStatusView = findViewById(R.id.bootstrapSettingsHostUpdateStatus)
         hostUpdateButton = findViewById(R.id.bootstrapSettingsHostUpdateButton)
+        hostUpdateProgressBar = findViewById(R.id.bootstrapSettingsHostUpdateProgress)
         hostReinstallButton = findViewById(R.id.bootstrapSettingsHostReinstallButton)
         hostFeedbackButton = findViewById(R.id.bootstrapSettingsHostFeedbackButton)
         hostServerPluginsSwitch = findViewById(R.id.bootstrapSettingsHostServerPluginsSwitch)
@@ -673,7 +678,8 @@ class BootstrapSettingsActivity : AppCompatActivity() {
                 versionView = hostVersionView,
                 statusView = hostUpdateStatusView,
                 actionButton = hostUpdateButton,
-                reinstallButton = hostReinstallButton
+                reinstallButton = hostReinstallButton,
+                progressBar = hostUpdateProgressBar
             )
         )
         appUpdateCoordinator = AppUpdateCoordinator(
@@ -687,7 +693,8 @@ class BootstrapSettingsActivity : AppCompatActivity() {
                 versionView = aboutVersionView,
                 statusView = aboutUpdateStatusView,
                 actionButton = aboutUpdateButton,
-                reinstallButton = aboutReinstallButton
+                reinstallButton = aboutReinstallButton,
+                progressBar = aboutUpdateProgressBar
             )
         )
         formController = BootstrapSettingsFormController(

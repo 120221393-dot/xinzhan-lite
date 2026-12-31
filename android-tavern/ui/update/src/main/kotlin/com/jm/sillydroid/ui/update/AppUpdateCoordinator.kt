@@ -6,8 +6,11 @@ import android.os.Build
 import android.provider.Settings
 import android.view.View
 import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
@@ -26,6 +29,8 @@ import com.jm.sillydroid.domain.update.AppUpdateRepository
 import com.jm.sillydroid.ui.update.R
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -52,7 +57,8 @@ class AppUpdateCoordinator(
         val versionView: TextView,
         val statusView: TextView,
         val actionButton: MaterialButton,
-        val reinstallButton: MaterialButton? = null
+        val reinstallButton: MaterialButton? = null,
+        val progressBar: ProgressBar? = null
     )
 
     private data class AboutVersionInfo(
@@ -67,6 +73,10 @@ class AppUpdateCoordinator(
     }
 
     private var syncJob: Job? = null
+    private var progressJob: Job? = null
+    private var progressDialog: AlertDialog? = null
+    private var progressDialogBar: ProgressBar? = null
+    private var progressDialogText: TextView? = null
 
     fun initialize() {
         clearInstalledVersionState()
@@ -95,13 +105,23 @@ class AppUpdateCoordinator(
             syncDownloadState(showErrors = false, openInstallerIfReady = false)
             syncCachedReleaseDownloadStateOnIo(verifyCompleteApk = true)
             checkForUpdatesOnStart()
+            val state = appUpdateRepository.cachedDownloadState()
+            if (state != null && (state.status == AppDownloadStatus.DOWNLOADING || state.status == AppDownloadStatus.PENDING || state.status == AppDownloadStatus.RUNNING)) {
+                startProgressPolling(showDialog = false)
+            }
         }
     }
 
     override fun onStop(owner: LifecycleOwner) {
+        progressJob?.cancel()
+        progressJob = null
+        progressDialog?.dismiss()
+        progressDialog = null
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
+        progressJob?.cancel()
+        progressDialog?.dismiss()
         syncJob?.cancel()
         syncJob = null
     }
@@ -115,7 +135,7 @@ class AppUpdateCoordinator(
                 AppDownloadStatus.PENDING,
                 AppDownloadStatus.PAUSED,
                 AppDownloadStatus.RUNNING -> {
-                    showMessage(R.string.app_update_download_running)
+                    startProgressPolling(showDialog = true)
                     return
                 }
 
@@ -160,6 +180,7 @@ class AppUpdateCoordinator(
         renderState()
         startAppUpdateDownloadService()
         showMessage(R.string.app_update_download_started)
+        startProgressPolling(showDialog = overlayUi != null)
     }
 
     private suspend fun checkForUpdates(silent: Boolean): Boolean {
@@ -472,6 +493,101 @@ class AppUpdateCoordinator(
                     currentDownload.status == AppDownloadStatus.PENDING ||
                     currentDownload.status == AppDownloadStatus.RUNNING)
             ui.reinstallButton?.isEnabled = !isActivelyDownloading
+            val percent = downloadPercent(currentDownload)
+            ui.progressBar?.isVisible = isActivelyDownloading
+            if (isActivelyDownloading) {
+                ui.progressBar?.isIndeterminate = percent == null
+                if (percent != null) ui.progressBar?.progress = percent
+                if (percent != null) {
+                    ui.statusView.text = statusText + " " + percent + "%（" +
+                        formatMegabytes(currentDownload!!.downloadedBytes) + " / " +
+                        formatMegabytes(currentDownload.totalBytes ?: 0L) + " MB）"
+                }
+            }
+        }
+    }
+
+
+    private fun downloadPercent(state: AppDownloadState?): Int? {
+        val total = state?.totalBytes ?: return null
+        if (total <= 0L) return null
+        return ((state.downloadedBytes.coerceAtMost(total) * 100L) / total).toInt().coerceIn(0, 100)
+    }
+
+    private fun formatMegabytes(bytes: Long): String =
+        String.format(Locale.US, "%.1f", bytes / 1024.0 / 1024.0)
+
+    // 软件内下载进度：每秒刷新进度条/百分比，下完自动拉起安装，不跳网页。
+    private fun startProgressPolling(showDialog: Boolean) {
+        if (showDialog) showProgressDialog()
+        if (progressJob?.isActive == true) return
+        progressJob = activity.lifecycleScope.launch {
+            while (isActive) {
+                val state = appUpdateRepository.cachedDownloadState()
+                renderState()
+                updateProgressDialog(state)
+                when {
+                    state == null -> break
+                    state.verifiedReadyToInstall ||
+                        state.status == AppDownloadStatus.READY_TO_INSTALL ||
+                        state.status == AppDownloadStatus.SUCCESSFUL -> {
+                        progressDialog?.dismiss()
+                        progressDialog = null
+                        verifyAndMaybeOpenDownload(state, openInstallerIfReady = true, showErrors = true)
+                        break
+                    }
+                    state.status == AppDownloadStatus.FAILED ||
+                        state.status == AppDownloadStatus.STALLED -> {
+                        progressDialog?.dismiss()
+                        progressDialog = null
+                        showMessage(R.string.app_update_download_failed)
+                        break
+                    }
+                }
+                delay(1_000L)
+            }
+        }
+    }
+
+    private fun showProgressDialog() {
+        if (progressDialog?.isShowing == true) return
+        val padding = (24 * activity.resources.displayMetrics.density).toInt()
+        val text = TextView(activity).apply { textSize = 15f }
+        val bar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            isIndeterminate = true
+        }
+        val layout = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padding, padding / 2, padding, 0)
+            addView(text)
+            addView(bar)
+        }
+        progressDialogText = text
+        progressDialogBar = bar
+        progressDialog = AlertDialog.Builder(activity)
+            .setTitle(R.string.app_update_downloading_title)
+            .setView(layout)
+            .setNegativeButton(R.string.app_update_download_background, null)
+            .show()
+        updateProgressDialog(appUpdateRepository.cachedDownloadState())
+    }
+
+    private fun updateProgressDialog(state: AppDownloadState?) {
+        val dialog = progressDialog ?: return
+        if (!dialog.isShowing) return
+        val percent = downloadPercent(state)
+        progressDialogBar?.isIndeterminate = percent == null
+        if (percent != null) progressDialogBar?.progress = percent
+        progressDialogText?.text = if (state != null && percent != null) {
+            activity.getString(
+                R.string.app_update_downloading_progress,
+                state.versionName, percent,
+                formatMegabytes(state.downloadedBytes),
+                formatMegabytes(state.totalBytes ?: 0L)
+            )
+        } else {
+            activity.getString(R.string.app_update_download_running)
         }
     }
 
@@ -651,6 +767,7 @@ class AppUpdateCoordinator(
             renderState()
             startAppUpdateDownloadService()
             showMessage(R.string.app_update_reinstall_started)
+            startProgressPolling(showDialog = overlayUi != null)
         }.onFailure { exception ->
             val errorMessage = formatUpdateCheckError(exception)
             appUpdateRepository.checkErrorMessage = errorMessage

@@ -1229,6 +1229,14 @@
                             android:lineSpacingExtra="1dp"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="10sp" />
+                        <ProgressBar
+                            android:id="@+id/bootstrapSettingsAboutUpdateProgress"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/sillydroid_space_xs"
+                            android:max="100"
+                            android:visibility="gone" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/bootstrapSettingsAboutUpdateButton"
@@ -1441,6 +1449,14 @@
                             android:lineSpacingExtra="1dp"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="10sp" />
+                        <ProgressBar
+                            android:id="@+id/bootstrapSettingsHostUpdateProgress"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/sillydroid_space_xs"
+                            android:max="100"
+                            android:visibility="gone" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/bootstrapSettingsHostUpdateButton"
