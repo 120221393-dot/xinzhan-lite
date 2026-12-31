@@ -4371,16 +4371,15 @@ function scheduleOrganizeOpenAiPresetPanel() {
 
 async function init() {
     getExtensionSettings();
-    bindGenerationStatusEvents();
     bindHostVersionInfoRefresh();
-    syncMessageAlertListener();
     applyThemeState();
     observeAndroidMultipleSelect2();
     observeWorldBookEntryEdit();
     scheduleOrganizeOpenAiPresetPanel();
-    // Lite 界面已改为酒馆前端第一方实现（public/scripts/xinzhan-lite.js），
-    // 宿主扩展不再盖外壳，避免两套界面叠加透底。旧外壳代码保留但不启动。
-    await ensureSettingsPanel();
+    // 安卓宿主设置已完全脱离扩展插件：独立页在酒馆前端第一方实现
+    // （public/scripts/xinzhan-lite.js 安卓宿主页，开关经原生桥读写），
+    // 生成状态同步与消息通知也已迁第一方。扩展页不再出现宿主面板，
+    // 这里只保留不可见的主题/选择框等宿主辅助。
 }
 
 export async function activate() {

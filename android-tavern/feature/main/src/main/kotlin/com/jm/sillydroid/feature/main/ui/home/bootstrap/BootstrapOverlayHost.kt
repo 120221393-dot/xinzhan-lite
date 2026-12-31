@@ -157,6 +157,15 @@ class BootstrapOverlayHost(
         appUpdateCoordinator.initialize()
     }
 
+    /** 宿主独立页检查更新入口（页面桥调用）。 */
+    fun checkAppUpdateFromPage() {
+        if (::appUpdateCoordinator.isInitialized) appUpdateCoordinator.checkForAppUpdateFromPage()
+    }
+
+    /** 宿主独立页下载进度快照 JSON（页面桥轮询）。 */
+    fun appUpdateProgressJson(): String =
+        if (::appUpdateCoordinator.isInitialized) appUpdateCoordinator.downloadProgressJson() else "{}"
+
     fun bindButtons() {
         retryButton.setOnClickListener { startBootstrap(true) }
         settingsButton.setOnClickListener { openBootstrapSettings() }

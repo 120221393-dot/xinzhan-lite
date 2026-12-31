@@ -24,7 +24,9 @@ class AndroidHostBridge(
     private val systemInfoJson: () -> String = { "{}" },
     private val recordWebPerformanceDiagnosticPayload: (String) -> Unit = {},
     /** 页面把当前生成状态（thinking / streaming / idle）同步给宿主，用于悬浮球状态文字。 */
-    private val applyGenerationStatus: (String) -> Unit = {}
+    private val applyGenerationStatus: (String) -> Unit = {},
+    private val checkAppUpdate: () -> Unit = {},
+    private val appUpdateProgressJson: () -> String = { "{}" }
 ) {
     private companion object {
         private const val WEB_PERFORMANCE_DIAGNOSTIC_PAYLOAD_LIMIT = 4_096
@@ -129,6 +131,8 @@ class AndroidHostBridge(
         val normalized = when (status?.trim()?.lowercase()) {
             "thinking" -> "thinking"
             "streaming" -> "streaming"
+            "tool" -> "tool"
+            "done" -> "done"
             "idle" -> "idle"
             else -> "idle"
         }
@@ -137,6 +141,18 @@ class AndroidHostBridge(
         }
         return true
     }
+
+    /** 宿主独立页检查更新：复用更新协调器流程（有更新弹窗询问下载/跳过）。 */
+    @JavascriptInterface
+    fun checkForAppUpdate(): Boolean {
+        if (!isHostActive()) return false
+        runOnUiThread(checkAppUpdate)
+        return true
+    }
+
+    /** 宿主独立页下载进度快照 JSON，供页面进度条轮询。 */
+    @JavascriptInterface
+    fun getAppUpdateProgress(): String = appUpdateProgressJson()
 
     /** 返回一次性 JSON 系统状态快照；采集失败字段由宿主采集器标记为不可用。 */
     @JavascriptInterface

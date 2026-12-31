@@ -134,6 +134,22 @@ class AppUpdateCoordinator(
         syncJob = null
     }
 
+    /** 宿主独立页「检查更新」：与悬浮更新按钮同一流程。 */
+    fun checkForAppUpdateFromPage() {
+        activity.lifecycleScope.launch { handleUpdateAction() }
+    }
+
+    /** 下载进度快照 JSON，供宿主独立页进度条轮询显示。 */
+    fun downloadProgressJson(): String {
+        val state = appUpdateRepository.cachedDownloadState()
+        val release = appUpdateRepository.cachedAvailableRelease()
+        val status = state?.status?.name ?: if (release != null) "AVAILABLE" else "IDLE"
+        val version = state?.versionName ?: release?.versionName ?: ""
+        val downloaded = state?.downloadedBytes ?: 0L
+        val total = state?.totalBytes ?: 0L
+        return "{\"status\":\"$status\",\"versionName\":\"$version\",\"downloadedBytes\":$downloaded,\"totalBytes\":$total}"
+    }
+
     private suspend fun handleUpdateAction() {
         syncCachedReleaseDownloadState(verifyCompleteApk = false)
         val currentDownload = appUpdateRepository.cachedDownloadState()

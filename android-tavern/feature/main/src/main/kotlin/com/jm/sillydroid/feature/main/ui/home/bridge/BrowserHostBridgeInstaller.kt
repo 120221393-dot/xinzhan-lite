@@ -77,5 +77,9 @@ data class BrowserHostBridgeActions(
     val requestNotificationPermission: () -> Unit = {},
     val showDownloadFailure: (DownloadFailureReport) -> Unit = {},
     /** 页面把当前生成状态（thinking / streaming / idle）同步给宿主。 */
-    val applyGenerationStatus: (String) -> Unit = {}
+    val applyGenerationStatus: (String) -> Unit = {},
+    /** 宿主独立页「检查更新」：走 AppUpdateCoordinator 既有流程（弹窗下载/跳过+进度框）。 */
+    val checkAppUpdate: () -> Unit = {},
+    /** 宿主独立页下载进度快照 JSON：status/downloadedBytes/totalBytes/versionName。 */
+    val appUpdateProgressJson: () -> String = { "{}" }
 )

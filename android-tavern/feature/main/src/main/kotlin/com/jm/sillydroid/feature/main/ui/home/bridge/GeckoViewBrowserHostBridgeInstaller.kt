@@ -64,7 +64,9 @@ class GeckoViewBrowserHostBridgeInstaller(
             hostVersionInfoJson = actions.hostVersionInfoJson,
             systemInfoJson = actions.systemInfoJson,
             recordWebPerformanceDiagnosticPayload = actions.recordWebPerformanceDiagnosticPayload,
-            applyGenerationStatus = actions.applyGenerationStatus
+            applyGenerationStatus = actions.applyGenerationStatus,
+            checkAppUpdate = actions.checkAppUpdate,
+            appUpdateProgressJson = actions.appUpdateProgressJson
         )
     }
 

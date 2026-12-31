@@ -783,7 +783,9 @@ class MainActivity : AppCompatActivity() {
             },
             requestNotificationPermission = { hostIo.requestNotificationPermissionIfNeeded() },
             showDownloadFailure = hostIo::showDownloadFailure,
-            applyGenerationStatus = { status -> FloatingBrowserService.updateStatus(status) }
+            applyGenerationStatus = { status -> FloatingBrowserService.updateStatus(status) },
+            checkAppUpdate = { bootstrapOverlayHost.checkAppUpdateFromPage() },
+            appUpdateProgressJson = { bootstrapOverlayHost.appUpdateProgressJson() }
         )
     }
 
