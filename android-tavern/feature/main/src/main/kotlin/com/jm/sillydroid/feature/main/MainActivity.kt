@@ -395,23 +395,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 主界面恢复时统一悬浮窗开关：软件内小精灵开启且已有系统权限时，
-     * 自动开启后台悬浮小精灵；权限被撤销时只停后台 overlay，保留用户开关，
-     * 重新授权后下次回前台即可自动恢复。明确关闭会同时关掉两个开关，不会被这里重开。
+     * 软件内只保留主体小精灵（前端导航 + 提示播报），原生小悬浮窗永久关闭；
+     * 这里只管后台悬浮小精灵：权限被撤销时停后台 overlay 并关后台开关，
+     * 重新授权后由用户在悬浮窗设置里再打开，不自动重开已明确关闭的开关。
      */
     private fun synchronizeFloatingBrowserPermission() {
+        if (hostConfigStore.floatingLogBubbleEnabled) {
+            hostConfigStore.floatingLogBubbleEnabled = false
+        }
         if (!shouldUseWebViewSurface()) {
             return
         }
-        if (Settings.canDrawOverlays(this)) {
-            if (hostConfigStore.floatingLogBubbleEnabled && !hostConfigStore.floatingBrowserEnabled) {
-                hostConfigStore.floatingBrowserEnabled = true
-            } else if (hostConfigStore.floatingBrowserEnabled && !hostConfigStore.floatingLogBubbleEnabled) {
-                hostConfigStore.floatingLogBubbleEnabled = true
-            }
-            return
-        }
-        if (!hostConfigStore.floatingBrowserEnabled) {
+        if (Settings.canDrawOverlays(this) || !hostConfigStore.floatingBrowserEnabled) {
             return
         }
         hostConfigStore.floatingBrowserEnabled = false
@@ -421,9 +416,10 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    /** 页面悬浮窗开关同时控制软件内小精灵与后台 overlay；无权限时直达系统授权页。 */
+    /** 页面悬浮窗开关只控制后台悬浮小精灵，不再打开软件内小悬浮窗；无权限时直达系统授权页。 */
     private fun applyFloatingMascotEnabled(enabled: Boolean) {
-        floatingLogsHost.setBubbleEnabled(enabled)
+        hostConfigStore.floatingLogBubbleEnabled = false
+        floatingLogsHost.refreshVisibility()
         hostConfigStore.floatingBrowserEnabled = enabled
         if (!enabled) {
             FloatingBrowserService.stop(applicationContext)
@@ -448,7 +444,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** 图片选择器完成、失败或 Activity 销毁时对称释放 overlay 抑制令牌。 */
     private fun releaseFeedbackImageFloatingBrowserSuppression() {
         feedbackImageFloatingBrowserSuppression?.close()
         feedbackImageFloatingBrowserSuppression = null
@@ -1003,7 +998,8 @@ class MainActivity : AppCompatActivity() {
             .put("browserAppliedPageZoomPercent", hostConfigStore.browserPageZoomPercent)
             .put("hostDisplayMode", hostConfigStore.hostDisplayMode.name)
             .put("launchWebViewOnReady", hostConfigStore.launchWebViewOnReady)
-            .put("floatingLogBubbleEnabled", hostConfigStore.floatingLogBubbleEnabled)
+            .put("floatingLogBubbleEnabled", false)
+            .put("floatingBrowserEnabled", hostConfigStore.floatingBrowserEnabled)
             .put("webViewPullRefreshEnabled", hostConfigStore.webViewPullRefreshEnabled)
             .put("unrestrictedFileImportSelectionEnabled", hostConfigStore.unrestrictedFileImportSelectionEnabled)
             .put("serverReady", processManager.currentSnapshot().isReady)

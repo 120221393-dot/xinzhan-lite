@@ -150,40 +150,34 @@ class FloatingLogsController(
         scrollThumbController.close()
     }
 
+    // 软件内只保留主体小精灵（前端导航 + 提示播报），不再显示原生小悬浮窗。
+    // 后台悬浮小精灵由 FloatingBrowserService 独立负责，与这里无关。
+    // 保留这几个入口供旧桥接调用，但一律只做隐藏，不再把小悬浮窗显示出来。
     fun showBubble() {
-        preferences.floatingLogBubbleEnabled = true
+        preferences.floatingLogBubbleEnabled = false
         refreshVisibility()
-        revealBubble(animated = true)
     }
 
     fun setBubbleEnabled(enabled: Boolean) {
-        preferences.floatingLogBubbleEnabled = enabled
+        // enabled 只代表后台悬浮开关的旧桥接入参，不能再打开软件内小悬浮窗。
+        preferences.floatingLogBubbleEnabled = false
         refreshVisibility()
-        if (enabled) {
-            revealBubble(animated = true)
-        }
     }
 
     fun refreshVisibility() {
         syncSettingsEntryState(currentSnapshot())
-        val enabled = preferences.floatingLogBubbleEnabled
-        views.bubble.isVisible = enabled
-        if (!enabled) {
-            setPanelVisible(false)
-            return
+        if (preferences.floatingLogBubbleEnabled) {
+            preferences.floatingLogBubbleEnabled = false
         }
-
-        views.bubble.post {
-            layoutController.restoreBubblePosition()
-            if (views.panel.isVisible) {
-                layoutController.repositionPanel()
-            }
+        views.bubble.isVisible = false
+        if (views.panel.isVisible) {
+            setPanelVisible(false)
         }
     }
 
     fun setPanelVisible(visible: Boolean) {
         syncSettingsEntryState(currentSnapshot())
-        val shouldShow = visible && preferences.floatingLogBubbleEnabled
+        val shouldShow = false // 软件内小悬浮窗已移除，日志面板不再从悬浮入口打开
         if (shouldShow) {
             revealBubble(animated = true) {
                 views.panel.alpha = 0f

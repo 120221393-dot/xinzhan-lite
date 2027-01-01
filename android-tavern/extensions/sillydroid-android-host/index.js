@@ -158,7 +158,7 @@ function getBridge() {
 function resolveHostManagedSwitchState(hostInfo = getHostVersionInfo()) {
     return {
         // 悬浮球和下拉刷新都由 Android 宿主偏好持久化；扩展面板首屏必须读宿主真实值，不能退回本地默认值。
-        floatingBubbleEnabled: hostInfo?.floatingLogBubbleEnabled === true,
+        floatingBubbleEnabled: hostInfo?.floatingBrowserEnabled === true,
         pullRefreshEnabled: hostInfo?.webViewPullRefreshEnabled === true,
     };
 }
@@ -1067,7 +1067,7 @@ async function setFloatingBubbleEnabled(enabled) {
     }
 
     // 悬浮球状态以宿主 SharedPreferences 为唯一事实源，避免扩展本地缓存把首次打开面板的状态带偏。
-    toastr[enabled ? 'success' : 'info'](enabled ? '已启用悬浮球。' : '已关闭悬浮球。', popupTitle);
+    toastr[enabled ? 'success' : 'info'](enabled ? '已启用后台悬浮窗。' : '已关闭后台悬浮窗。', popupTitle);
     return { updated: true };
 }
 
@@ -1657,7 +1657,7 @@ function buildSettingsPanel() {
 
     const floatingBubbleSwitch = createSwitchControl(
         'sillydroid_android_host_floating_bubble',
-        '悬浮球',
+        '后台悬浮窗',
         hostManagedState.floatingBubbleEnabled
     );
     floatingBubbleSwitch.toggleAttribute('hidden', !hostCapabilities.canToggleFloatingBubble);
