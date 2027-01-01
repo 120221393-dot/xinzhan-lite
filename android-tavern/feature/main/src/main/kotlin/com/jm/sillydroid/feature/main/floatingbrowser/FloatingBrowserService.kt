@@ -13,6 +13,7 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -342,26 +343,28 @@ class FloatingBrowserService : Service() {
         overlayRingView = null
     }
 
-    /** 构建只显示真实浏览器裁剪画面、但不允许页面直接接收触摸的悬浮球。 */
+    /** 构建透明底小精灵悬浮窗；浏览器只在底层保活，不露旧悬浮球画面。 */
     private fun buildOverlayRoot(): FrameLayout {
         val size = resources.getDimensionPixelSize(R.dimen.sillydroid_floating_browser_bubble_size)
         val root = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(size, size)
             clipChildren = true
             clipToPadding = true
-            clipToOutline = true
-            background = ContextCompat.getDrawable(this@FloatingBrowserService, R.drawable.bg_floating_browser_bubble)
+            clipToOutline = false
+            setBackgroundColor(Color.TRANSPARENT)
             contentDescription = getString(R.string.floating_browser_bubble_description)
         }
         val browserContainer = FrameLayout(this).apply {
             layoutParams = FrameLayout.LayoutParams(size, size)
             clipChildren = true
             clipToPadding = true
+            // 保持浏览器会话挂载保活，但不把页面画面透出来形成旧黑球。
+            alpha = 0f
         }
         root.addView(browserContainer)
         val touchShield = ImageView(this).apply {
             layoutParams = FrameLayout.LayoutParams(size, size)
-            setBackgroundResource(R.drawable.bg_floating_browser_touch_shield)
+            setBackgroundColor(Color.TRANSPARENT)
             setImageResource(R.drawable.xz_mascot_vector)
             val padding = resources.getDimensionPixelSize(R.dimen.sillydroid_floating_browser_icon_padding)
             setPadding(padding, padding, padding, padding)
@@ -370,9 +373,19 @@ class FloatingBrowserService : Service() {
         installBubbleTouch(touchShield)
         root.addView(touchShield)
         val statusView = TextView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(size, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            )
             gravity = Gravity.CENTER
             textSize = 9f
+            setPadding(18, 3, 18, 4)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 999f
+                setColor(Color.argb(190, 15, 17, 21))
+            }
             setTextColor(ContextCompat.getColor(this@FloatingBrowserService, R.color.floating_browser_icon))
             setShadowLayer(2f, 0f, 1f, android.graphics.Color.BLACK)
             maxLines = 1
@@ -386,7 +399,7 @@ class FloatingBrowserService : Service() {
             layoutParams = FrameLayout.LayoutParams(size, size)
             isClickable = false
             isFocusable = false
-            visibility = View.GONE
+            visibility = View.VISIBLE
         }
         root.addView(ringView)
         overlayRingView = ringView
@@ -646,7 +659,7 @@ class FloatingBrowserService : Service() {
 internal class StatusRingView(context: Context) : View(context) {
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = Color.argb(70, 255, 255, 255)
+        color = Color.argb(115, 255, 255, 255)
         strokeCap = Paint.Cap.ROUND
     }
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -660,7 +673,10 @@ internal class StatusRingView(context: Context) : View(context) {
     fun setStatusRing(color: Int, spinning: Boolean) {
         arcPaint.color = color
         if (color == Color.TRANSPARENT) {
-            setSpinning(false)
+            animator?.cancel()
+            animator = null
+            visibility = VISIBLE
+            invalidate()
             return
         }
         visibility = VISIBLE
@@ -710,6 +726,8 @@ internal class StatusRingView(context: Context) : View(context) {
         val inset = stroke / 2f + 1f
         val rect = RectF(inset, inset, width - inset, height - inset)
         canvas.drawArc(rect, 0f, 360f, false, trackPaint)
-        canvas.drawArc(rect, startAngle, if (animator?.isRunning == true) 105f else 360f, false, arcPaint)
+        if (arcPaint.color != Color.TRANSPARENT) {
+            canvas.drawArc(rect, startAngle, if (animator?.isRunning == true) 105f else 360f, false, arcPaint)
+        }
     }
 }

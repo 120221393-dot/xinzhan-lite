@@ -223,7 +223,7 @@ class FloatingLogsLayoutController(
     private fun resolveDockedBubbleX(side: DockSide): Float {
         val minX = contentRoot.paddingLeft.toFloat()
         val maxX = (contentRoot.width - contentRoot.paddingRight - bubble.width).toFloat().coerceAtLeast(minX)
-        val hiddenWidthPx = (bubble.width / 2f).coerceAtLeast(1f)
+        val hiddenWidthPx = 0f // 小精灵完整贴边，不再半藏成小圆点。
         return when (side) {
             DockSide.LEFT -> minX - hiddenWidthPx
             DockSide.RIGHT -> maxX + hiddenWidthPx

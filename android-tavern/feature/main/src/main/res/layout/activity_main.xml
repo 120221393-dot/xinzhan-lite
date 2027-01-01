@@ -544,13 +544,12 @@
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="18dp"
             android:layout_marginBottom="18dp"
-            android:background="@drawable/bg_floating_logs_bubble"
+            android:background="@android:color/transparent"
             android:contentDescription="@string/floating_logs_bubble_description"
-            android:elevation="14dp"
+            android:elevation="0dp"
             android:padding="@dimen/sillydroid_floating_logs_bubble_icon_padding"
-            android:scaleType="center"
-            android:src="@drawable/ic_bootstrap_settings"
-            android:tint="@color/floating_logs_bubble_text"
+            android:scaleType="centerInside"
+            android:src="@drawable/xz_mascot_vector"
             android:visibility="gone" />
     </FrameLayout>
 

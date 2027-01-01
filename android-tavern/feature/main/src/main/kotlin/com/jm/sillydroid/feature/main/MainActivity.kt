@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.res.Configuration
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -393,16 +394,58 @@ class MainActivity : AppCompatActivity() {
             Settings.canDrawOverlays(this)
     }
 
-    /** 主界面恢复时复核 overlay 权限；被系统撤销后立即同步关闭持久化开关。 */
+    /**
+     * 主界面恢复时统一悬浮窗开关：软件内小精灵开启且已有系统权限时，
+     * 自动开启后台悬浮小精灵；权限被撤销时只停后台 overlay，保留用户开关，
+     * 重新授权后下次回前台即可自动恢复。明确关闭会同时关掉两个开关，不会被这里重开。
+     */
     private fun synchronizeFloatingBrowserPermission() {
-        if (!hostConfigStore.floatingBrowserEnabled || Settings.canDrawOverlays(this)) {
+        if (!shouldUseWebViewSurface()) {
+            return
+        }
+        if (Settings.canDrawOverlays(this)) {
+            if (hostConfigStore.floatingLogBubbleEnabled && !hostConfigStore.floatingBrowserEnabled) {
+                hostConfigStore.floatingBrowserEnabled = true
+            } else if (hostConfigStore.floatingBrowserEnabled && !hostConfigStore.floatingLogBubbleEnabled) {
+                hostConfigStore.floatingLogBubbleEnabled = true
+            }
+            return
+        }
+        if (!hostConfigStore.floatingBrowserEnabled) {
             return
         }
         hostConfigStore.floatingBrowserEnabled = false
         recordDefaultHostDiagnostic(
             category = "floating-browser",
-            body = "event=permission_revoked action=disable_feature"
+            body = "event=permission_revoked action=disable_overlay_keep_user_switch"
         )
+    }
+
+    /** 页面悬浮窗开关同时控制软件内小精灵与后台 overlay；无权限时直达系统授权页。 */
+    private fun applyFloatingMascotEnabled(enabled: Boolean) {
+        floatingLogsHost.setBubbleEnabled(enabled)
+        hostConfigStore.floatingBrowserEnabled = enabled
+        if (!enabled) {
+            FloatingBrowserService.stop(applicationContext)
+            return
+        }
+        if (Settings.canDrawOverlays(this)) {
+            runCatching { FloatingBrowserService.prepare(applicationContext) }
+            return
+        }
+        runCatching {
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+            )
+        }.onFailure { error ->
+            recordDefaultHostDiagnostic(
+                category = "floating-browser",
+                body = "event=overlay_permission_page_failed error=${error.javaClass.simpleName}"
+            )
+        }
     }
 
     /** 图片选择器完成、失败或 Activity 销毁时对称释放 overlay 抑制令牌。 */
@@ -768,7 +811,7 @@ class MainActivity : AppCompatActivity() {
             openSettings = { bootstrapOverlayHost.openBootstrapSettings() },
             showFloatingLogsBubble = { floatingLogsHost.showBubble() },
             requestOpenCurrentPageInBrowser = { browserHost.openCurrentPageInExternalBrowser() },
-            applyFloatingLogsBubbleEnabled = { enabled -> floatingLogsHost.setBubbleEnabled(enabled) },
+            applyFloatingLogsBubbleEnabled = ::applyFloatingMascotEnabled,
             applyBrowserPullRefreshEnabled = { enabled ->
                 hostConfigStore.webViewPullRefreshEnabled = enabled
                 browserHost.updateRefreshLayoutEnabled()

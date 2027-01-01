@@ -15,7 +15,7 @@ internal enum class FloatingBrowserDockSide {
  * 不允许：访问 WindowManager、修改 View 或读写设置，便于 JVM 单测锁定交互边界。
  */
 internal object FloatingBrowserDockingPolicy {
-    private const val HIDDEN_WIDTH_FRACTION = 0.5f
+    private const val HIDDEN_WIDTH_FRACTION = 0f
 
     /** 根据悬浮球中心点选择最近的左右边缘。 */
     fun resolveNearestSide(bubbleCenterX: Float, windowWidth: Int): FloatingBrowserDockSide {
@@ -35,11 +35,11 @@ internal object FloatingBrowserDockingPolicy {
         }
     }
 
-    /** 计算半个悬浮球缩入屏幕外的 WindowManager 横坐标。 */
+    /** 计算小精灵完整贴边的 WindowManager 横坐标。 */
     fun resolveDockedX(side: FloatingBrowserDockSide, windowWidth: Int, bubbleWidth: Int): Int {
         val normalizedBubbleWidth = bubbleWidth.coerceAtLeast(1)
         val maxExposedX = (windowWidth - normalizedBubbleWidth).coerceAtLeast(0)
-        val hiddenWidth = (normalizedBubbleWidth * HIDDEN_WIDTH_FRACTION).roundToInt().coerceAtLeast(1)
+        val hiddenWidth = (normalizedBubbleWidth * HIDDEN_WIDTH_FRACTION).roundToInt()
         return when (side) {
             FloatingBrowserDockSide.LEFT -> -hiddenWidth
             FloatingBrowserDockSide.RIGHT -> maxExposedX + hiddenWidth
